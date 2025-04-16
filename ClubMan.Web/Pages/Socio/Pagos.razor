@@ -1,0 +1,110 @@
+@page "/Pagos"
+@using ClubMan.Shared.Dto
+@inject INotificationService NotificationService
+@inject NavigationManager NavigationManager
+@inject IApiService ApiService
+@inject ICloudStorageService CloudStorageService
+
+
+<ListContent @ref="_dataGrid" OnRowClicked="DoShowDetail" IconName="IconName.IdCard" TItem="CobroSync" Title="Pagos" LoadDataAsync="() => DoLoadDataAsync()">
+    <ToolbarItems>
+        <DateEdit TValue="DateTime" @bind-Date="@_from" InputMode="DateInputMode.Date" />
+        <DateEdit TValue="DateTime" @bind-Date="@_to" InputMode="DateInputMode.Date"/>
+        <TextEdit @bind-Text="@_carnet" Placeholder="Carnet"/>
+        <Select TValue="int" @bind-SelectedValue="_source" >
+            <SelectItem Value="0">Todos</SelectItem>
+            <SelectItem Value="1">APP</SelectItem>
+            <SelectItem Value="2">BPD</SelectItem>
+            <SelectItem Value="3">BHD</SelectItem>
+        </Select>
+    </ToolbarItems>
+    <Columns>
+        
+        <GridColumn Field="Carnet" Width="110px" HeaderText="Carnet"/>
+        <GridColumn Field="Nombre"></GridColumn>
+        <GridColumn Field="Fecha" Width="120px" HeaderText="Fecha" Format="dd-MMM-yyyy"></GridColumn>
+        <GridColumn Field="Fuente"  HeaderText="Origen" Width="110px"></GridColumn>
+        <GridColumn Field="ReferenciaBanco" Width="150px" HeaderText="Ref. Banco" ></GridColumn>
+        <GridColumn Field="ReferenciaERP" HeaderText="Ref. ERP" Width="150px"/>
+        <GridColumn Field="Pagado" Width="130px" Format="C2" TextAlign="TextAlign.Right"  HeaderText="Pagado"></GridColumn>
+        <GridColumn Field="Estatus" Width="110px" HeaderText="Estatus"></GridColumn>
+        
+        @* <GridColumn Field="Carnet" Width="120px" HeaderText="Carnet"/> *@
+        @* <GridColumn Field="Fecha" Width="120px" HeaderText="Fecha" Format="dd-MMM-yyyy"></GridColumn> *@
+        @* <GridColumn Field="NumeroTarjeta" HeaderText="Tarjeta" Width="180px"/> *@
+        @* <GridColumn Field="NumeroConfirmacion" Width="180px" HeaderText="Confirmación"></GridColumn> *@
+        @* <GridColumn Field="Mensaje"></GridColumn> *@
+        @* <GridColumn Field="TotalPago" Width="180px" Format="C2" TextAlign="TextAlign.Right" HeaderText="Pagado"></GridColumn> *@
+        @* <GridColumn Field="Estatus" Width="120px" HeaderText="Estatus"></GridColumn> *@
+    </Columns>
+</ListContent>
+
+@if (currentCobro != null)
+{
+    <Modal Visible="@showDialog" ShowBackdrop="true">
+        <ModalContent Centered Size="ModalSize.Default">
+            <ModalHeader >
+                <Label>Cobro Carnet: @currentCobro.Carnet</Label>
+                <br/>
+                <Label>Fecha: @currentCobro.Fecha.ToString("dd-MMM-yyyy hh:mm tt")</Label>
+            </ModalHeader>
+            <ModalBody >
+                <SfGrid TValue="CobroAplicacion" DataSource="currentCobro.Aplicaciones">
+                    <GridColumns>
+                        <GridColumn Field="Documento" ></GridColumn>
+                        <GridColumn Field="Pagado" Width="180px" Format="C2" TextAlign="TextAlign.Right" HeaderText="Pagado"></GridColumn>
+                    </GridColumns>
+                </SfGrid>
+            </ModalBody>
+            <ModalFooter>
+                <Button Float="Float.Default" Color="Color.Primary">Marcar Como Procesado</Button>
+                <Button Float="Float.Default" Clicked="() => { showDialog=false;StateHasChanged(); }" Outline Color="Color.Primary">Cerrar</Button>
+            </ModalFooter>
+        </ModalContent>
+    </Modal>
+}
+
+@code {
+
+    bool showDialog = false;
+    
+    ListContent<CobroSync> _dataGrid;
+    [CascadingParameter]
+    private AppState AppState { get; set; }
+
+    private DateTime _from = DateTime.Today.AddDays(-30).Date;
+    private DateTime _to = DateTime.Today.Date;
+    private String _carnet = "";
+    private int _source = 0;
+    
+    Cobro currentCobro;
+
+    private void DoShowDetail(CobroSync cobro)
+    {
+        // currentCobro = cobro;
+        // showDialog = true;
+        StateHasChanged();
+    }
+
+    private Task<List<CobroSync>> DoLoadDataAsync()
+    {
+        // write a switch expression on _source to get string
+        var fuente = _source switch
+        {
+            1 => "APP",
+            2 => "BPD",
+            3 => "BHD",
+            _ => ""
+        };
+
+        ;
+        var req = new CobroSyncReq(
+            _from,
+            _to,
+            fuente,
+            _carnet);
+        
+        return ApiService.GetCobrosSync(AppState.ClubKey, req);
+    }
+
+}

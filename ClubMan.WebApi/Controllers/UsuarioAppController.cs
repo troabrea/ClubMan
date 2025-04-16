@@ -29,6 +29,14 @@ public class UsuarioAppController : ControllerBase
         return Ok(await _db.UsuariosApp.ToListAsync());
     }
     
+    [HttpGet("ByCarnetId/{carnetId}", Name = "GetUsuarioAppByCarnet")]
+    [Produces(typeof(UsuarioApp))]
+    public async Task<IActionResult> GetUsuarioAppByCarnet(String carnetId)
+    {
+        var result = await _db.UsuariosApp.SingleOrDefaultAsync(u => u.UsuarioId == carnetId && u.Rol == "socio");
+        return result == null ? NotFound() : Ok(result);
+    }
+    
     [HttpGet("{usuarioId:guid}", Name = "GetUsuarioApp")]
     [Produces(typeof(UsuarioApp))]
     public async Task<IActionResult> GetUsuarioApp(Guid usuarioId)
@@ -65,12 +73,26 @@ public class UsuarioAppController : ControllerBase
     [HttpPut(Name = "UpdateUsuarioApp")]
     public async Task<IActionResult> Put([FromBody] UsuarioApp usuario)
     {
+        var dbUser = await _db.UsuariosApp.FindAsync(usuario.Id);
+        if (dbUser != null)
+        {
+            dbUser.ClaveHash = usuario.ClaveHash;
+            dbUser.ClaveSalt = usuario.ClaveSalt;
+            dbUser.Email = usuario.Email;
+            dbUser.Nombre = usuario.Nombre;
+            dbUser.Activo = usuario.Activo;
+            dbUser.Celular = usuario.Celular;
+            await _db.SaveChangesAsync();
+        }
+        
+        /*
         var entry = _db.Entry(usuario);
         if (entry.State != EntityState.Detached || entry.State == EntityState.Unchanged)
         {
             entry.State = EntityState.Modified;
             await _db.SaveChangesAsync();
-        } 
+        }
+        */
        
         return Ok();
     }

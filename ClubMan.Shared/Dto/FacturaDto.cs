@@ -11,3 +11,5 @@ public record FacturaDto()
     public decimal Pagado { get; set; }
     public decimal Balance { get; set; }
 }
+
+public record CobroSyncReq(DateTime From, DateTime To, string Fuente = "", string Carnet = "");

@@ -9,6 +9,7 @@ public enum TipoSocio
     Diplomatico = 5,
     NoResidente = 6,
     Especial = 7,
+    Honorifico = 8
 }
 
 public enum EstadoCivil
@@ -27,7 +28,8 @@ public enum Sexo
 public enum TipoDependiente
 {
     Conyuge,
-    Hijo
+    Hijo,
+    Excluido
 }
 
 public enum TipoAdicional

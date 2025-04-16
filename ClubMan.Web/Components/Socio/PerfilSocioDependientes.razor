@@ -46,16 +46,23 @@ else
                     </Column>
                     <Column ColumnSize="ColumnSize.Is10">
                         <Fields Margin="Margin.Is1.FromTop">
-                            <Field Horizontal ColumnSize="ColumnSize.Is8">
-                                <FieldLabel ColumnSize="ColumnSize.Is3">Tipo Dependiente</FieldLabel>
+                            <Field Horizontal ColumnSize="ColumnSize.Is5">
+                                <FieldLabel ColumnSize="ColumnSize.Is3">Tipo</FieldLabel>
                                 <FieldBody ColumnSize="ColumnSize.Is9">
                                     <RadioGroup Disabled="@_isReadOnly" TValue="TipoDependiente" @bind-CheckedValue="_editRow.TipoDependiente" Inline="true">
                                         <Radio Disabled="@_isReadOnly" Readonly="@_isReadOnly" Value="@(TipoDependiente.Conyuge)">Conyuge</Radio>
                                         <Radio Disabled="@_isReadOnly" Value="@(TipoDependiente.Hijo)">Hijo(a)</Radio>
+                                        <Radio Disabled="@_isReadOnly" Value="@(TipoDependiente.Excluido)">Excluido</Radio>
                                     </RadioGroup>
                                 </FieldBody>
                             </Field>
-                            <Field Horizontal ColumnSize="ColumnSize.Is4">
+                            <Field Horizontal ColumnSize="ColumnSize.Is5">
+                                <FieldLabel ColumnSize="ColumnSize.Is3">Carnet</FieldLabel>
+                                <FieldBody ColumnSize="ColumnSize.Is9">
+                                    <TextEdit Readonly="@_isReadOnly" @bind-Text="_editRow.NumeroCarnet"></TextEdit>
+                                </FieldBody>
+                            </Field>
+                            <Field Horizontal ColumnSize="ColumnSize.Is2">
                                 <FieldBody>
                                     @if (_editRow.Estatus == EstatusMovimiento.Aprobado)
                                     {
@@ -205,7 +212,7 @@ else
     {
         _isReadOnly = false;
         isCreating = true;
-        _editRow = new DependienteSocio() { FechaNacimiento = DateTime.Today};
+        _editRow = new DependienteSocio() { FechaNacimiento = DateTime.Today, Estatus = EstatusMovimiento.Aprobado};
         editDialog.Show();
     }
 
@@ -219,6 +226,7 @@ else
             OnSocioChanged?.Invoke(Socio);
         }
     }
+    
     private async Task DependienteClicked(DataGridRowMouseEventArgs<DependienteSocio> arg)
     {
         _editRow = arg.Item with {};
@@ -242,7 +250,7 @@ else
         }
         else
         {
-            _isReadOnly = (_editRow.Estatus != EstatusMovimiento.Pendiente);
+            _isReadOnly = false;// (_editRow.Estatus != EstatusMovimiento.Pendiente);
             isCreating = false;
             await editDialog.Show();
         }  

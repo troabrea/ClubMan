@@ -10,10 +10,23 @@ namespace ClubMan.Web.Services;
 
 public partial class ApiService : IApiService
 {
+    public Task<List<Cobro>> GetCobros(string apiKey)
+    {
+        SetupClient(apiKey);
+        return _httpClient.GetFromJsonAsync<List<Cobro>>("Cobro");
+    }
+    public async Task<List<CobroSync>> GetCobrosSync(string apiKey, CobroSyncReq req)
+    {
+        SetupClient(apiKey);
+        var reqResult = await _httpClient.PostAsJsonAsync("CobroSync", req);
+        reqResult.EnsureSuccessStatusCode();
+        var result = await reqResult.Content.ReadFromJsonAsync<List<CobroSync>>();
+        return result;
+    }
     public Task<List<Socio>> GetSocios(string apiKey)
     {
         SetupClient(apiKey);
-        return _httpClient.GetFromJsonAsync<List<Socio>>("Socio");
+        return _httpClient.GetFromJsonAsync<List<Socio>>("Socio/all");
     }
     public Task<Socio> GetSocio(string apiKey, long socioId)
     {
@@ -31,11 +44,17 @@ public partial class ApiService : IApiService
     }
 
     public async Task<Socio> UpdateSocioMembresia(string apiKey, Socio socio, TipoSocio nuevoTipoSocio,
-        string nuevoCarnet)
+        string nuevoCarnet, EstatusMembresia nuevoEstatus, int nuevasAcciones)
     {
         SetupClient(apiKey);
-        socio.TipoSocio = nuevoTipoSocio;
-        socio.NumeroCarnet = nuevoCarnet;
+        if(nuevoTipoSocio != socio.TipoSocio)
+            socio.TipoSocio = nuevoTipoSocio;
+        if(!string.IsNullOrEmpty(nuevoCarnet) && nuevoCarnet != socio.NumeroCarnet)
+            socio.NumeroCarnet = nuevoCarnet;
+        if(socio.EstatusMembresia != nuevoEstatus)
+            socio.EstatusMembresia = nuevoEstatus;
+        if (socio.CantidadAcciones != nuevasAcciones)
+            socio.CantidadAcciones = nuevasAcciones;
         var reqResult = await _httpClient.PostAsJsonAsync("Socio/membresia", socio);
         reqResult.EnsureSuccessStatusCode();
         var result = await reqResult.Content.ReadFromJsonAsync<Socio>();

@@ -13,5 +13,7 @@ public record UsuarioApp
     public string Rol { get; set; } = "Portero";
     public string ClaveHash { get; set; }= "";
     public string ClaveSalt { get; set; } = "";
+    public string Celular { get; set; } = "";
+    public string Email { get; set; } = "";
     public bool Activo { get; set; } = true;
 }

@@ -24,10 +24,12 @@ public record Empresa
     public List<String> TiposMembresia { get; set; }
 
     public string MerchantId { get; set; }
+    public string SandboxMerchantId { get; set; }
     public string MerchantName { get; set; }
     public string MerchantType { get; set; }
     public string CurrencyCode { get; set; }
     public string AuthKey { get; set; }
+    public string SandboxAuthKey { get; set; }
     public bool UseSandbox { get; set; }
     public String SandboxServiceUrl { get; set; }
     public String ServiceUrl { get; set; }

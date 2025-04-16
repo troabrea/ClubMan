@@ -71,11 +71,13 @@ public interface IApiService
         #endregion
 
     #region Socio
-
+    Task<List<Cobro>> GetCobros(string apiKey);
+    Task<List<CobroSync>> GetCobrosSync(string apiKey, CobroSyncReq req);
     Task<List<Socio>> GetSocios(string apiKey);
     Task<Socio> GetSocio(string apiKey, long socioId);
     Task<Socio> UpdateSocioGenerales(string apiKey, Socio socio);
-    Task<Socio> UpdateSocioMembresia(string apiKey, Socio socio, TipoSocio nuevoTipoSocio, string nuevoCarnet);
+    Task<Socio> UpdateSocioMembresia(string apiKey, Socio socio, TipoSocio nuevoTipoSocio, string nuevoCarnet,
+        EstatusMembresia estatusMembresia, int nuevasAcciones);
     Task<Socio> UpsertSocioAdicional(AppState appState, long socioId, AdicionalSocio adicionalSocio);
     Task<Socio> ReActivateSocioAdicional(AppState appState, long socioId, AdicionalSocio adicionalSocio);
     Task<Socio> DeActivateSocioAdicional(AppState appState, long socioId, AdicionalSocio adicionalSocio);

@@ -34,7 +34,7 @@ public class ClubManContext : DbContext
 
     public DbSet<Cxc> Cxc => Set<Cxc>();
     public DbSet<Cobro> Cobros => Set<Cobro>();
-    
+    public DbSet<CobroSync> CobrosSync => Set<CobroSync>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ConfigureAdminModel(modelBuilder);

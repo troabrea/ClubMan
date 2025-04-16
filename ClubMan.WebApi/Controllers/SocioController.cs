@@ -49,6 +49,8 @@ public class SocioController : TenantController
         socio.EstadoCivil = _socio.EstadoCivil;
         socio.NumeroFiscal = _socio.NumeroFiscal;
         socio.Nacionalidad = _socio.Nacionalidad;
+        socio.Nombre = _socio.Nombre;
+        socio.NumeroIdentidad = _socio.NumeroIdentidad;
         socio.Direccion = _socio.Direccion;
         socio.Sector = _socio.Sector;
         socio.Ciudad = _socio.Ciudad;
@@ -63,6 +65,9 @@ public class SocioController : TenantController
         socio.EmailTrabajo = _socio.EmailTrabajo;
         socio.NombreAsistente = _socio.NombreAsistente;
         socio.EmailAsitente = _socio.EmailAsitente;
+        socio.FechaNacimiento = _socio.FechaNacimiento;
+        socio.Sexo = _socio.Sexo;
+        socio.FechaMembresia = _socio.FechaMembresia;
         //
         await _db.SaveChangesAsync();
         return socio;
@@ -75,6 +80,8 @@ public class SocioController : TenantController
         var oldCarnet = socio.NumeroCarnet;
         socio.TipoSocio = _socio.TipoSocio;
         socio.NumeroCarnet = _socio.NumeroCarnet;
+        socio.EstatusMembresia = _socio.EstatusMembresia;
+        socio.CantidadAcciones = _socio.CantidadAcciones;
         //
         foreach (var dep in socio.Dependientes)
         {

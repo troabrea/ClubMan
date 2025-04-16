@@ -7,7 +7,6 @@ using Microsoft.EntityFrameworkCore.Update;
 
 namespace ClubMan.WebApi.Controllers;
 
-
 [ApiController]
 //[Authorize(Roles = "User")]
 [AllowAnonymous]
@@ -22,7 +21,12 @@ public class CobroController : TenantController
         _db = db;
         _logger = logger;
     }
-
+    [HttpGet()]
+    [Produces(typeof(List<Cobro>))]
+    public async Task<IActionResult> GetCobroById()
+    {
+        return Ok(await _db.Cobros.Include(x => x.Aplicaciones).Where(x => x.Estatus >= 1 && x.Estatus <= 3).ToListAsync());
+    }
     [HttpGet("{cobroId:long}")]
     [Produces(typeof(Cobro))]
     public async Task<IActionResult> GetCobroById(long cobroId)
@@ -55,4 +59,6 @@ public class CobroController : TenantController
         await _db.SaveChangesAsync();
         return Ok(cobro);
     }
+    
+    
 }

@@ -170,6 +170,7 @@
                             <Radio Disabled="@(_editRow.TipoSocio == TipoSocio.Diplomatico)" Value="@(TipoSocio.Diplomatico)">Diplomático</Radio>
                             <Radio Disabled="@(_editRow.TipoSocio == TipoSocio.NoResidente)" Value="@(TipoSocio.NoResidente)">No-Residente</Radio>
                             <Radio Disabled="@(_editRow.TipoSocio == TipoSocio.Especial)" Value="@(TipoSocio.Especial)">Especial</Radio>
+                            <Radio Disabled="@(_editRow.TipoSocio == TipoSocio.Honorifico)" Value="@(TipoSocio.Honorifico)">Honorífico</Radio>
                         </RadioGroup>
                     </FieldBody>
                 </Field>
@@ -179,6 +180,26 @@
                     <FieldHelp>Carnet Anterior: @_editRow.NumeroCarnet</FieldHelp>
                 </Field>
             </Fields>
+            <Fields Margin="Margin.Is2.FromTop">
+                <Field ColumnSize="ColumnSize.Is8">
+                    <FieldLabel >Estatus Memebresía</FieldLabel>
+                    <FieldBody>
+                        <RadioGroup Disabled="false" TValue="EstatusMembresia" @bind-CheckedValue="nuevoEstatus" Inline="true">
+                            <Radio Disabled="@(_editRow.EstatusMembresia == EstatusMembresia.Activa)" ReadOnly="false" Value="@(EstatusMembresia.Activa)">Activa</Radio>
+                            <Radio Disabled="@(_editRow.EstatusMembresia == EstatusMembresia.Pasiva)" ReadOnly="false" Value="@(EstatusMembresia.Pasiva)">Pasiva</Radio>
+                            <Radio Disabled="@(_editRow.EstatusMembresia == EstatusMembresia.Bloqueada)" ReadOnly="false" Value="@(EstatusMembresia.Bloqueada)">Bloqueada</Radio>
+                            <Radio Disabled="@(_editRow.EstatusMembresia == EstatusMembresia.NoResidente)" ReadOnly="false" Value="@(EstatusMembresia.NoResidente)">No-Residente</Radio>
+                            <Radio Disabled="@(_editRow.EstatusMembresia == EstatusMembresia.Cancelada)" ReadOnly="false" Value="@(EstatusMembresia.Cancelada)">Cancelada</Radio>
+                        </RadioGroup>
+                    </FieldBody>
+                </Field>
+                <Field ColumnSize="ColumnSize.Is2">
+                    <FieldLabel>Cantidad Acciones</FieldLabel>
+                    <FieldBody><NumericEdit TValue="int" @bind-Value="nuevasAcciones"></NumericEdit></FieldBody>
+                    <FieldHelp>Cantidad Anterior: @_editRow.CantidadAcciones</FieldHelp>
+                </Field>
+            </Fields>
+            
         </ModalBody>
         <ModalFooter>
             <Button Float="Float.End" Color="Color.Primary" Loading="@_isBusy" Clicked="@DoSaveMembresia">Guardar Cambios</Button>
@@ -197,6 +218,8 @@
 
     TipoSocio nuevoTipoSocio;
     String nuevoCarnet;
+    EstatusMembresia nuevoEstatus;
+    int nuevasAcciones;
     
     string _selectedTab = "socio";
     string _title = "Perfil de Socio";
@@ -226,6 +249,8 @@
         _editRow = _socio with{};
         nuevoCarnet = string.Empty;
         nuevoTipoSocio = _editRow.TipoSocio;
+        nuevoEstatus = _editRow.EstatusMembresia;
+        nuevasAcciones = _editRow.CantidadAcciones;
         _membresiaDialog.Show();
     }
     
@@ -254,19 +279,26 @@
         if (_isBusy) return;
         try
         {
-            if (nuevoTipoSocio == _editRow.TipoSocio)
+            // if (nuevoTipoSocio == _editRow.TipoSocio)
+            // {
+            //     await NotificationService.Warning("No cambió el tipo de membresía.");
+            //     return;
+            // }
+            // if (String.IsNullOrEmpty(nuevoCarnet))
+            // {
+            //     await NotificationService.Warning("Debe especificar un número nuevo de carnet.");
+            //     return;
+            // }
+            if (nuevoTipoSocio != _editRow.TipoSocio || 
+                (!string.IsNullOrEmpty(nuevoCarnet) && nuevoCarnet != _editRow.NumeroCarnet) || 
+                nuevoEstatus != _editRow.EstatusMembresia || 
+                nuevasAcciones != _editRow.CantidadAcciones
+                )
             {
-                await NotificationService.Warning("No cambió el tipo de membresía.");
-                return;
+                _socio = await ApiService.UpdateSocioMembresia(AppState.ClubKey, _editRow, nuevoTipoSocio, nuevoCarnet, nuevoEstatus, nuevasAcciones);
+                await _membresiaDialog.Hide();
+                await NotificationService.Success("Registro actualizado exitosamente");
             }
-            if (String.IsNullOrEmpty(nuevoCarnet))
-            {
-                await NotificationService.Warning("Debe especificar un número nuevo de carnet.");
-                return;
-            }
-            _socio = await ApiService.UpdateSocioMembresia(AppState.ClubKey, _editRow, nuevoTipoSocio, nuevoCarnet);
-            await _membresiaDialog.Hide();
-            await NotificationService.Success("Registro actualizado exitosamente");
         }
         catch (Exception ex)
         {

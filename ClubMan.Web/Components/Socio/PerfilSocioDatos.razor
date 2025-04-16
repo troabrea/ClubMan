@@ -4,7 +4,7 @@
     <Fields>
         <Field ColumnSize="ColumnSize.Is3">
             <FieldLabel>Cédula o Pasaporte</FieldLabel>
-            <TextEdit ReadOnly="true" @bind-Text="Socio.NumeroIdentidad"></TextEdit>
+            <TextEdit ReadOnly="false" @bind-Text="Socio.NumeroIdentidad"></TextEdit>
         </Field>
         <Field ColumnSize="ColumnSize.Is3">
             <FieldLabel >Estado Civil</FieldLabel>
@@ -54,6 +54,10 @@
 
     </Fields>
     <Divider DividerType="DividerType.TextContent" Text="Dirección"/>
+    <Field Horizontal ColumnSize="ColumnSize.Is12">
+        <FieldLabel ColumnSize="ColumnSize.Is1">Nombre</FieldLabel>
+        <FieldBody ColumnSize="ColumnSize.Is11"><TextEdit ReadOnly="@IsReadOnly" @bind-Text="Socio.Nombre"/></FieldBody>
+    </Field>
     <Field Horizontal ColumnSize="ColumnSize.Is12">
         <FieldLabel ColumnSize="ColumnSize.Is1">Dirección</FieldLabel>
         <FieldBody ColumnSize="ColumnSize.Is11"><TextEdit ReadOnly="@IsReadOnly" @bind-Text="Socio.Direccion"/></FieldBody>

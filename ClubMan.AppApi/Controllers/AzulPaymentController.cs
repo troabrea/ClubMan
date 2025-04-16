@@ -53,7 +53,7 @@ public class AzulPaymentController : TenantController
         
         var data = new List<KeyValuePair<String, String>>()
         {
-            new("MerchantId", _empresa.MerchantId),
+            new("MerchantId", _empresa.UseSandbox ? _empresa.SandboxMerchantId : _empresa.MerchantId),
             new("MerchantName", _empresa.MerchantName),
             new("MerchantType", _empresa.MerchantType),
             new("CurrencyCode", _empresa.CurrencyCode),
@@ -70,18 +70,21 @@ public class AzulPaymentController : TenantController
             new("CustomField2Label", string.Empty),
             new("CustomField2Value", string.Empty)
         };
+        
+        _logger.LogError("Req: {BpdReq}", responseRedirectUrl);
+        
         // Build AuthHash
         var sb = new StringBuilder();
         foreach (var dataItem in data)
         {
             sb.Append(dataItem.Value);
         }
-        sb.Append(_empresa.AuthKey);
+        sb.Append(_empresa.UseSandbox ? _empresa.SandboxMerchantId : _empresa.AuthKey);
 
         var authHash = string.Empty;
 
         byte[] joinedBytes = Encoding.UTF8.GetBytes(sb.ToString());
-        byte[] keyBytes = Encoding.UTF8.GetBytes(_empresa.AuthKey);
+        byte[] keyBytes = Encoding.UTF8.GetBytes(_empresa.UseSandbox ? _empresa.SandboxMerchantId : _empresa.AuthKey);
 
         using (System.Security.Cryptography.HMACSHA512 hmac = new System.Security.Cryptography.HMACSHA512(keyBytes))
         {
