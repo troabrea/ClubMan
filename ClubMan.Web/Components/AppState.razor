@@ -39,7 +39,7 @@
             IsLoggedIn = authState.User.Identity?.IsAuthenticated ?? false;
             UserName = authState.User.Identity?.Name ?? string.Empty;
             IsSystem = (IsLoggedIn && authState.User.IsInRole("Sistema"));
-            IsAdmin = (IsLoggedIn && authState.User.IsInRole("Administrador"));
+            IsAdmin = (IsLoggedIn && authState.User.IsInRole("Manager"));
             UserId = authState.User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Sid )?.Value ?? string.Empty;
             ClubName = authState.User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.GivenName )?.Value ?? string.Empty;
             ClubKey = authState.User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier )?.Value ?? string.Empty;

@@ -15,12 +15,15 @@ public class SocioController : TenantController
 {
     private readonly ClubManContext _db;
     private readonly ILogger<SocioController> _logger;
-
+    private string _photoBaseUrl;
+    
+    
     public SocioController(ClubManContext db, ILogger<SocioController> logger,
-        IHttpContextAccessor httpContextAccessor) : base(httpContextAccessor)
+        IHttpContextAccessor httpContextAccessor, IConfiguration configuration) : base(httpContextAccessor)
     {
         _db = db;
         _logger = logger;
+        _photoBaseUrl = configuration["AppSettings:PhotoBaseUrl"] ?? "";
     }
 
     [HttpGet(Name = "GetSocios")]
@@ -68,6 +71,10 @@ public class SocioController : TenantController
         socio.FechaNacimiento = _socio.FechaNacimiento;
         socio.Sexo = _socio.Sexo;
         socio.FechaMembresia = _socio.FechaMembresia;
+        if (!String.IsNullOrEmpty(_photoBaseUrl) && !string.IsNullOrEmpty(socio.NumeroCarnet))
+        {
+            socio.FotoUrl = $"{_photoBaseUrl}/{socio.NumeroCarnet}.jpg";
+        }
         //
         await _db.SaveChangesAsync();
         return socio;
@@ -82,6 +89,10 @@ public class SocioController : TenantController
         socio.NumeroCarnet = _socio.NumeroCarnet;
         socio.EstatusMembresia = _socio.EstatusMembresia;
         socio.CantidadAcciones = _socio.CantidadAcciones;
+        if (!String.IsNullOrEmpty(_photoBaseUrl) && !string.IsNullOrEmpty(socio.NumeroCarnet))
+        {
+            socio.FotoUrl = $"{_photoBaseUrl}/{socio.NumeroCarnet}.jpg";
+        }
         //
         foreach (var dep in socio.Dependientes)
         {
@@ -90,6 +101,11 @@ public class SocioController : TenantController
         foreach (var dep in socio.Huespededes)
         {
             dep.NumeroCarnet = dep.NumeroCarnet.Replace(oldCarnet, _socio.NumeroCarnet);
+            if (!String.IsNullOrEmpty(_photoBaseUrl) && !string.IsNullOrEmpty(dep.NumeroCarnet))
+            {
+                dep.FotoUrl = $"{_photoBaseUrl}/{dep.NumeroCarnet}.jpg";
+            }
+
         }
         //
         await _db.SaveChangesAsync();

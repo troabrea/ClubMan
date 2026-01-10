@@ -1,7 +1,7 @@
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddHttpClient("WebApi", client => client.BaseAddress = new Uri( "http://nauticoapi.barolit.net:85/api"));
+builder.Services.AddHttpClient("WebApi", client => client.BaseAddress = new Uri( "https://nauticoapi.barolit.net/api"));
 builder.Services.AddHttpContextAccessor();
 // builder.Services.AddControllers();
 builder.Services.AddControllersWithViews();

@@ -122,7 +122,7 @@ public class AppEventsController : TenantController
                     x.FechaHoraVisita <= fechaHoraFin);
                 if (invitadosTotal >= policy.InvitadosPorDia)
                 {
-                    return Conflict();
+                    return BadRequest("Límite de invitados para este día alcanzado");
                 }
             }
             
@@ -135,7 +135,7 @@ public class AppEventsController : TenantController
                 
                 if (visitasInvitado != null && visitasInvitado.Cantidad >= policy.VisitasAlMesInvitados)
                 {
-                    return Forbid();
+                    return BadRequest("Límite de visitas para este invitado alcanzado");
                 }
             }
             

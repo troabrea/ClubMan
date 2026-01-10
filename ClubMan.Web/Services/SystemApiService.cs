@@ -15,6 +15,7 @@ public class SystemApiService : ISystemApiService
     public async Task<LoggedUserViewModel> LoginUser(string usuario, string clave)
     {
         var result = await _httpClient.PostAsJsonAsync<LoginViewModel>("Usuario/login", new LoginViewModel() { UsuarioId = usuario, Clave = clave});
+        result.EnsureSuccessStatusCode();
         if (!result.IsSuccessStatusCode)
         {
             return null;

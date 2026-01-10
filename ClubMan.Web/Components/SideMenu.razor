@@ -130,12 +130,15 @@
                                     Políticas
                                 </BarLink>
                             </BarItem>
-                            <BarItem>
-                                <BarLink To="UsuariosPortal">
-                                    <BarIcon IconName="IconName.Lock"/>
-                                    Seguridad
-                                </BarLink>
-                            </BarItem>
+                            @if (AppState.IsAdmin)
+                            {
+                                <BarItem>
+                                    <BarLink To="UsuariosPortal">
+                                        <BarIcon IconName="IconName.Lock"/>
+                                        Seguridad
+                                    </BarLink>
+                                </BarItem>
+                            }
                             <BarItem>
                                 <BarLink To="Preferencias">
                                     <BarIcon IconName="IconName.Info"/>

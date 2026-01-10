@@ -20,12 +20,18 @@
         <ModalBody>
             <Validations @ref="_editValidator" Mode="ValidationMode.Manual">
                 <Fields>
-                        <Validation Validator="ValidationRule.IsNotEmpty">
-                            <Field Horizontal="false" ColumnSize="ColumnSize.Is12">
-                                <FieldLabel TextColor="TextColor.Black50">Nombre</FieldLabel>
-                                <TextEdit @bind-Text="_editRow.Nombre" ReadOnly="@(!_isCreating)" Placeholder="Nombre"/>
-                            </Field>
-                        </Validation>
+                    <Validation Validator="ValidationRule.IsNotEmpty">
+                        <Field Horizontal="false" ColumnSize="ColumnSize.Is12">
+                            <FieldLabel TextColor="TextColor.Black50">Id Usuario</FieldLabel>
+                            <TextEdit @bind-Text="_editRow.UsuarioId" ReadOnly="@(!_isCreating)" Placeholder="Usuario Id"/>
+                        </Field>
+                    </Validation>
+                    <Validation Validator="ValidationRule.IsNotEmpty">
+                        <Field Horizontal="false" ColumnSize="ColumnSize.Is12">
+                            <FieldLabel TextColor="TextColor.Black50">Nombre</FieldLabel>
+                            <TextEdit @bind-Text="_editRow.Nombre" Placeholder="Nombre"/>
+                        </Field>
+                    </Validation>
                     <Field Horizontal="false" ColumnSize="ColumnSize.Is6">
                         <FieldLabel TextColor="TextColor.Black50">Rol</FieldLabel>
                         <RadioGroup @bind-CheckedValue="_editRow.Rol" TValue="String" Name="rol">

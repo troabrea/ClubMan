@@ -103,13 +103,13 @@ public partial class ApiService : IApiService
     public Task<List<Usuario>> GetUsuarios(string apiKey)
     {
         SetupClient(apiKey);
-        return _httpClient.GetFromJsonAsync<List<Usuario>>($"Admin/Usuarios");
+        return _httpClient.GetFromJsonAsync<List<Usuario>>($"Usuario");
     }
 
     public Task UpsertUsuario(string apiKey, Usuario usuario, bool isNew)
     {
         SetupClient(apiKey);
-        return isNew ? _httpClient.PostAsJsonAsync("Admin/Usuarios", usuario) : _httpClient.PutAsJsonAsync("Admin/Usuarios", usuario);
+        return  isNew ? _httpClient.PostAsJsonAsync("Usuario", usuario) : _httpClient.PutAsJsonAsync("Usuario", usuario);
     }
     
     public Task<List<UsuarioApp>> GetUsuariosApp(string apiKey)
