@@ -78,9 +78,14 @@
                     <Field>
                         <FieldLabel TextColor="TextColor.Black50">Imagen Url</FieldLabel>
                         <FieldBody>
-                            <TextEdit @bind-Text="_editRow.ImagenUrl">
-                                <Feedback><ValidationError/></Feedback>
-                            </TextEdit>
+                            <Addons>
+                                <TextEdit @bind-Text="_editRow.ImagenUrl">
+                                    <Feedback><ValidationError/></Feedback>
+                                </TextEdit>
+                                <AddonsEnd>
+                                    <Button Color="Color.Secondary" Clicked="DoPickImage">Subir...</Button>
+                                </AddonsEnd>
+                            </Addons>
                         </FieldBody>
                     </Field>
                 </Validation>
@@ -159,6 +164,7 @@
     bool isCreating = false;
     Instalacion _editRow = new();
     Modal editDialog;
+    PhotoPicker _photoPicker;
 
     private void DoRowClicked(InstalacionViewModel obj)
     {
@@ -226,4 +232,15 @@
         }
     }
     
+    private void DoPickImage()
+    {
+        _photoPicker?.Show(url =>
+        {
+            _editRow.ImagenUrl = url;
+            StateHasChanged();
+        });
+    }
+    
 }
+
+<PhotoPicker @ref="_photoPicker" Title="Seleccionar imagen" />

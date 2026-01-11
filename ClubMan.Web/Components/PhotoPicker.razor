@@ -34,7 +34,13 @@
             using (MemoryStream result = new MemoryStream())
             {
                 await arg.File.OpenReadStream( long.MaxValue ).CopyToAsync( result ) ;
-                photoUrl = await CloudStorageService.StoreBlob(Guid.NewGuid().ToString() + "_" + arg.File.Name, result);
+                var ext = System.IO.Path.GetExtension(arg.File.Name);
+                if (string.IsNullOrWhiteSpace(ext))
+                {
+                    ext = ".jpg"; // default extension if missing
+                }
+                var fileName = Guid.NewGuid().ToString("D") + ext.ToLowerInvariant();
+                photoUrl = await CloudStorageService.StoreBlob(fileName, result);
                 _filePicker.Clear();
                 //
                 await _pickDialog.Hide();

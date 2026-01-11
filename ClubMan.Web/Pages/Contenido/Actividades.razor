@@ -122,9 +122,14 @@
                         <Field ColumnSize="ColumnSize.Is6">
                             <FieldLabel TextColor="TextColor.Black50">Imagen Url</FieldLabel>
                             <FieldBody>
-                                <TextEdit @bind-Text="_editRow.ImagenUrl">
-                                    <Feedback><ValidationError/></Feedback>
-                                </TextEdit>
+                                <Addons>
+                                    <TextEdit @bind-Text="_editRow.ImagenUrl">
+                                        <Feedback><ValidationError/></Feedback>
+                                    </TextEdit>
+                                    <AddonsEnd>
+                                        <Button Color="Color.Secondary" Clicked="DoPickImage" Title="Subir imagen a la nube">Subir...</Button>
+                                    </AddonsEnd>
+                                </Addons>
                             </FieldBody>
                         </Field>
                     </Validation>
@@ -180,6 +185,7 @@
     bool isCreating = false;
     Actividad _editRow = new();
     Modal editDialog;
+    PhotoPicker _photoPicker;
  
     
     private async Task DoSaveEdit()
@@ -258,4 +264,15 @@
         editDialog.Show();
     }
 
+    private void DoPickImage()
+    {
+        _photoPicker?.Show(url =>
+        {
+            _editRow.ImagenUrl = url;
+            StateHasChanged();
+        });
+    }
+
 }
+
+<PhotoPicker @ref="_photoPicker" Title="Seleccionar imagen" />
