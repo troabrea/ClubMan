@@ -1,3 +1,4 @@
+using ClubMan.Shared.Dto;
 using ClubMan.Shared.Events;
 using ClubMan.Shared.Model;
 using ClubMan.WebApi.Model;
@@ -254,6 +255,24 @@ public class VisitasController : TenantController
             .Take(3)
             .ToListAsync();
         return visitas;
+    }
+    
+    [HttpGet("rango/{ano:int}/{mes:int}", Name = "GetVisitasRango")]
+    public async Task<VisitaReportDto> GetVisitasRango(int ano, int mes)
+    {
+        var socios = await _db.VisitasSocio.Where(x => x.Ano == ano && x.Mes == mes).ToListAsync();
+        var invitados = await _db.VisitasInvitado.Where(x => x.Ano == ano && x.Mes == mes).ToListAsync();
+        var manuales = await _db.VisitasManuales.Where(x => x.FechaHora.Year == ano && x.FechaHora.Month == mes).ToListAsync();
+
+        return new VisitaReportDto()
+        {
+            Ano = ano,
+            Mes = mes,
+            VisitasSocios = socios,
+            VisitasInvitados = invitados,
+            VisitasManuales = manuales,
+
+        };
     }
     
     [HttpGet("socio/{socioId:long}", Name = "GetVisitasSocioActual")]

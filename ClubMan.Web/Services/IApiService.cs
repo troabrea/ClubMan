@@ -94,6 +94,8 @@ public interface IApiService
     Task<Socio> UpsertEmbarcacion(string apiKey, long socioId, Embarcacion embarcacion);
     Task<Socio> DeleteEmbarcacion(string apiKey, long socioId, Embarcacion embarcacion);
     Task<List<MovimientoSocio>> GetAprobacionesPendientes(string apiKey);
+    Task<List<MovimientoSocio>> GetAprobaciones(string apiKey);
+    Task<List<MovimientoSocio>> GetRechazos(string apiKey);
     Task ProcesaMovimento(string apiKey, ProcesaMovimientoEvent procesaEvent);
 
     Task<List<FacturaDto>> GetEstadoDeCuenta(string apiKey, long socioId);
@@ -127,6 +129,8 @@ public interface IApiService
     #region Visitas
     
     Task<List<Visitas>> GetResumenVisitas(string apiKey);
+    Task<VisitaReportDto> GetVisitasReport(string apiKey, int year, int month);
+    Task<List<Visitas>> GetVisitas(string apiKey, DateTime from, DateTime to);
     Task<VisitasSocio> GetVisitasDeSocio(string apiKey, long socioId);
 
     #endregion

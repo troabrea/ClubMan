@@ -30,6 +30,18 @@ public class MovimientosController : TenantController
     {
         return await _db.MovimientosSocio.Where(x => x.Estatus == EstatusMovimiento.Pendiente).ToListAsync();
     }
+
+    [HttpGet("aprobaciones", Name = "GetAprobaciones")]
+    public async Task<IReadOnlyList<MovimientoSocio>> GetAprobaciones()
+    {
+        return await _db.MovimientosSocio.Where(x => x.Estatus == EstatusMovimiento.Aprobado).ToListAsync();
+    }
+    
+    [HttpGet("rechazos", Name = "GetRechazos")]
+    public async Task<IReadOnlyList<MovimientoSocio>> GetRechazos()
+    {
+        return await _db.MovimientosSocio.Where(x => x.Estatus == EstatusMovimiento.Rechazado).ToListAsync();
+    }
     
     [HttpGet("socio/{socioId:long}", Name = "GetMovimientosSocio")]
     public async Task<IReadOnlyList<MovimientoSocio>> GetBySocio(long socioId)

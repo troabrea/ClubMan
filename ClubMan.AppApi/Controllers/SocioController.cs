@@ -28,4 +28,9 @@ public class SocioController : TenantController
         return await _http.GetFromJsonAsync<Socio>($"api/Socio/{socioId}");
     }
     
+    [HttpGet( "ByCedula/{cedula}", Name = "GetSocioByCedula")]
+    public async Task<Socio> GetByCedula(string cedula)
+    {
+        return await _http.GetFromJsonAsync<Socio>($"api/Socio/ByCedula/{cedula}");
+    }
 }

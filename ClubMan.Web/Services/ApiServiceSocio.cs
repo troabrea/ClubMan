@@ -27,6 +27,7 @@ public partial class ApiService : IApiService
     {
         SetupClient(apiKey);
         return _httpClient.GetFromJsonAsync<List<Socio>>("Socio/all");
+        
     }
     public Task<Socio> GetSocio(string apiKey, long socioId)
     {
@@ -151,6 +152,18 @@ public partial class ApiService : IApiService
     {
         SetupClient(apiKey);
         return _httpClient.GetFromJsonAsync<List<MovimientoSocio>>("Movimientos");
+    }
+
+    public Task<List<MovimientoSocio>> GetAprobaciones(string apiKey)
+    {
+        SetupClient(apiKey);
+        return _httpClient.GetFromJsonAsync<List<MovimientoSocio>>("Movimientos/aprobaciones");
+    }
+
+    public Task<List<MovimientoSocio>> GetRechazos(string apiKey)
+    {
+        SetupClient(apiKey);
+        return _httpClient.GetFromJsonAsync<List<MovimientoSocio>>("Movimientos/rechazos");
     }
 
     public async Task ProcesaMovimento(string apiKey, ProcesaMovimientoEvent procesaEvent)

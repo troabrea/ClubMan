@@ -1,3 +1,6 @@
+@using ClubMan.Shared.Dto
+@using System.Text
+@using Microsoft.JSInterop
 @inject IApiService ApiService
 
 @if (_visitas == null)
@@ -6,7 +9,7 @@
 }
 else
 {
-    <Table FullWidth="false"  Bordered="true" Narrow="true">
+    <Table FullWidth="false" Bordered="true" Narrow="true">
         <TableHeader>
             <TableRow>
                 <TableHeaderCell TextAlignment="TextAlignment.Center">Periodo</TableHeaderCell>
@@ -21,21 +24,26 @@ else
             @foreach (var visita in _visitas)
             {
                 <TableRow>
-                    <TableRowCell TextAlignment="TextAlignment.Center" TextWeight="TextWeight.Bold">@($"{visita.Ano}-{visita.Mes}")</TableRowCell>
-                    <TableRowCell TextAlignment="TextAlignment.Center" TextWeight="TextWeight.Bold">@visita.Cantidad</TableRowCell>
+                    <TableRowCell TextAlignment="TextAlignment.Center" TextWeight="TextWeight.Bold">
+                        <Button
+                            Clicked="async () => await ExportVisitDetails(visita.Ano, visita.Mes)">@($"{visita.Ano}-{visita.Mes}")</Button>
+                    </TableRowCell>
+                    <TableRowCell TextAlignment="TextAlignment.Center"
+                                  TextWeight="TextWeight.Bold">@visita.Cantidad</TableRowCell>
                     <TableRowCell TextAlignment="TextAlignment.Center">@visita.Socios</TableRowCell>
                     <TableRowCell TextAlignment="TextAlignment.Center">@visita.Dependientes</TableRowCell>
                     <TableRowCell TextAlignment="TextAlignment.Center">@visita.Invitados</TableRowCell>
-                    <TableRowCell TextAlignment="TextAlignment.Center">@(visita.Adicionales + visita.Huespedes)</TableRowCell>
+                    <TableRowCell
+                        TextAlignment="TextAlignment.Center">@(visita.Adicionales + visita.Huespedes)</TableRowCell>
                 </TableRow>
             }
         </TableBody>
     </Table>
-    
 }
 
 @code {
     [CascadingParameter] public AppState AppState { get; set; }
+    [Inject] public IJSRuntime JSRuntime { get; set; }
 
     List<Visitas> _visitas;
 
@@ -45,6 +53,97 @@ else
         {
             _visitas = await ApiService.GetResumenVisitas(AppState.ClubKey);
         }
+    }
+
+    private async Task ExportVisitDetails(int visitaAno, int visitaMes)
+    {
+        if (AppState != null && !String.IsNullOrEmpty(AppState.ClubKey))
+        {
+            var socios = await ApiService.GetSocios(AppState.ClubKey);
+            
+            var data = await ApiService.GetVisitasReport(AppState.ClubKey, visitaAno, visitaMes);
+
+            var result = new List<VisitaRecord>();
+            
+            if (data.VisitasSocios.Count > 0)
+            {
+                foreach (var visita in data.VisitasSocios)
+                {
+                    var socio = socios.First(x => x.Id == visita.SocioId);
+                    result.Add(new VisitaRecord()
+                    {
+                        Ano = visitaAno,
+                        Mes = visitaMes,
+                        Tipo = "Socio",
+                        Identidad = socio.NumeroCarnet,
+                        Nombre = socio.Nombre,
+                        Cantidad = visita.CantidadPrincipal
+                    });
+                }
+            }
+            
+            if(data.VisitasInvitados.Count > 0)
+            {
+                result.AddRange( data.VisitasInvitados.Select((x => new VisitaRecord()
+                {
+                    Ano = visitaAno,
+                    Mes = visitaMes,
+                    Tipo = "Invitado",
+                    Identidad = x.NumeroIdentidad,
+                    Nombre = x.NumeroIdentidad,
+                    Cantidad = x.Cantidad
+                })) );
+            }
+            if(data.VisitasManuales.Count > 0)
+            {
+                result.AddRange( data.VisitasManuales.Select((x => new VisitaRecord()
+                {
+                    Ano = visitaAno,
+                    Mes = visitaMes,
+                    Tipo = "Manual",
+                    Identidad = x.NumeroIdentidad,
+                    Nombre = x.Nombre,
+                    Cantidad = 1
+                })) );
+            }
+            // Build CSV and trigger download
+            if (result.Count > 0)
+            {
+                var csv = BuildCsv(result);
+                var bytes = Encoding.UTF8.GetBytes(csv);
+                var base64 = Convert.ToBase64String(bytes);
+                var fileName = $"Visitas_{visitaAno}-{visitaMes:00}.csv";
+                await JSRuntime.InvokeVoidAsync("saveAsFile", fileName, base64);
+            }
+        }
+    }
+
+    private static string BuildCsv(IEnumerable<VisitaRecord> records)
+    {
+        // Header with property names as titles
+        var sb = new StringBuilder();
+        sb.AppendLine("Ano,Mes,Cantidad,Tipo,Identidad,Nombre");
+
+        foreach (var r in records)
+        {
+            // Ensure proper CSV escaping for string fields
+            sb.Append(r.Ano).Append(',');
+            sb.Append(r.Mes).Append(',');
+            sb.Append(r.Cantidad).Append(',');
+            sb.Append(EscapeCsv(r.Tipo)).Append(',');
+            sb.Append(EscapeCsv(r.Identidad)).Append(',');
+            sb.Append(EscapeCsv(r.Nombre)).AppendLine();
+        }
+
+        return sb.ToString();
+    }
+
+    private static string EscapeCsv(string? value)
+    {
+        if (value == null) return string.Empty;
+        var needsQuotes = value.Contains('"') || value.Contains(',') || value.Contains('\n') || value.Contains('\r');
+        var escaped = value.Replace("\"", "\"\"");
+        return needsQuotes ? $"\"{escaped}\"" : escaped;
     }
 
 }

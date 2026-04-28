@@ -13,6 +13,10 @@
         {
             @if (_showGrid)
             {
+                @if (CustomTemplate != null)
+                {
+                    @CustomTemplate
+                }
                 <SfGrid @ref="_grid" DataSource="_data"
                         AdaptiveUIMode="AdaptiveMode.Both"
                         AllowFiltering="true"

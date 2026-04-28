@@ -5,9 +5,24 @@
 @inject IApiService ApiService
 
 <ListContent @ref="listContent" IconName="IconName.Inbox" TItem="MovimientoSocio" 
-             LoadDataAsync="() => ApiService.GetAprobacionesPendientes(AppState.ClubKey)"
+             LoadDataAsync="LoadAprobacionesAsync"
              OnRowClicked="OnRowClicked"
-             Title="Aprobaciones Pendientes">
+             Title="Aprobaciones">
+    <CustomTemplate>
+        <Row Margin="Margin.Is2.FromBottom">
+            <Field>
+                <FieldLabel>Mostrar</FieldLabel>
+                <Dropdown>
+                    <DropdownToggle Color="Color.Light">@SelectedFilter</DropdownToggle>
+                    <DropdownMenu>
+                        <DropdownItem Active="@(SelectedFilter=="Pendientes")" Clicked="@(() => SetFilter("Pendientes"))">Pendientes</DropdownItem>
+                        <DropdownItem Active="@(SelectedFilter=="Aprobadas")" Clicked="@(() => SetFilter("Aprobadas"))">Aprobadas</DropdownItem>
+                        <DropdownItem Active="@(SelectedFilter=="Rechazadas")" Clicked="@(() => SetFilter("Rechazadas"))">Rechazadas</DropdownItem>
+                    </DropdownMenu>
+                </Dropdown>
+            </Field>
+        </Row>
+    </CustomTemplate>
     <Columns>
         <GridColumn Field="FechaRegistro" Width="120px" HeaderText="Fecha" Format="dd-MMM-yyyy"></GridColumn>
         <GridColumn Field="Nota" HeaderText="Nota"  />
@@ -78,6 +93,16 @@
     long _socioId = -1;
     string _title;
     string _comentario;
+    string SelectedFilterInternal = "Pendientes";
+    string SelectedFilter
+    {
+        get => SelectedFilterInternal;
+        set
+        {
+            SelectedFilterInternal = value;
+            listContent?.ReloadData();
+        }
+    }
 
     ListContent<MovimientoSocio> listContent;
     
@@ -123,6 +148,27 @@
     }
 
     bool isBusy;
+    private Task<List<MovimientoSocio>> LoadAprobacionesAsync()
+    {
+        return SelectedFilter switch
+        {
+            "Pendientes" => ApiService.GetAprobacionesPendientes(AppState.ClubKey),
+            "Aprobadas" => ApiService.GetAprobaciones(AppState.ClubKey),
+            "Rechazadas" => ApiService.GetRechazos(AppState.ClubKey),
+            _ => ApiService.GetAprobacionesPendientes(AppState.ClubKey)
+        };
+    }
+
+    private void SetFilter(string value)
+    {
+        SelectedFilter = value;
+    }
+
+    private void OnFilterChange(Microsoft.AspNetCore.Components.ChangeEventArgs e)
+    {
+        SelectedFilter = e?.Value?.ToString() ?? "Pendientes";
+    }
+
     private async Task DoRejectMovimiento()
     {
         if (String.IsNullOrEmpty(_comentario))

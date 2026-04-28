@@ -38,6 +38,13 @@ public class SocioController : TenantController
         return await _db.FindAsync<Socio>(socioId);
     }
     
+    [HttpGet( "ByCedula/{cedula}", Name = "GetSocioByCedula")]
+    public async Task<Socio> GetByCedula(string cedula)
+    {
+        var cleanCedula = cedula.Replace("-", "");
+        return await _db.Socios.FirstOrDefaultAsync(x => x.NumeroIdentidad.Replace("-", "") == cleanCedula);
+    }
+    
     [HttpGet("all", Name = "GetAllSocios")]
     public async Task<IReadOnlyList<Socio>> GetAll()
     {
