@@ -75,7 +75,7 @@ public class EventoController : TenantController
     [HttpGet("byId/{eventoId}", Name = "GetEventoById")]
     public async Task<EventoViewModel> GetById(long eventoId)
     {
-        return await _db.EventosDeSocio.Where(x => x.Id == eventoId && x.FechaHora >= DateTime.Today)
+        return await _db.EventosDeSocio.Where(x => x.Id == eventoId)
             .Join(_db.Socios, e => e.SocioId, s => s.Id, (e, s) => new {Evento = e, Socio = s})
             .Join(_db.Instalaciones, x => x.Evento.InstalacionId, i => i.Id,
                 (x, i) => new {Evento = x.Evento, Socio = x.Socio, Instalacion = i})

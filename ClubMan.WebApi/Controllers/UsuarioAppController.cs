@@ -66,6 +66,17 @@ public class UsuarioAppController : ControllerBase
     [HttpPost(Name = "AddUsuarioApp")]
     public async Task<IActionResult> Post([FromBody] UsuarioApp usuario)
     {
+        var dbUser = await _db.UsuariosApp.FirstOrDefaultAsync(x => x.UsuarioId == usuario.UsuarioId);
+        if (dbUser != null)
+        {
+            dbUser.ClaveHash = usuario.ClaveHash;
+            dbUser.ClaveSalt = usuario.ClaveSalt;
+            dbUser.Email = usuario.Email;
+            dbUser.Nombre = usuario.Nombre;
+            dbUser.Activo = usuario.Activo;
+            dbUser.Celular = usuario.Celular;
+            await _db.SaveChangesAsync();
+        }
         _db.Add(usuario);
         await _db.SaveChangesAsync();
         return Ok();
@@ -73,7 +84,7 @@ public class UsuarioAppController : ControllerBase
     [HttpPut(Name = "UpdateUsuarioApp")]
     public async Task<IActionResult> Put([FromBody] UsuarioApp usuario)
     {
-        var dbUser = await _db.UsuariosApp.FindAsync(usuario.Id);
+        var dbUser = await _db.UsuariosApp.FirstOrDefaultAsync(x => x.UsuarioId == usuario.UsuarioId);
         if (dbUser != null)
         {
             dbUser.ClaveHash = usuario.ClaveHash;

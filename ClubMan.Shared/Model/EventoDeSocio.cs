@@ -16,6 +16,7 @@ public record EventoDeSocio
     public bool Pagado { get; set; }
     public DateTime FechaPago { get; set; }
     public String ReferenciaPago { get; set; }
+    public bool NotificadoEmail { get; set; }
 }
 
 public record InvitadoEvento

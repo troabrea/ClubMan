@@ -108,6 +108,11 @@
                 }
             }
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            await NotificationService.Error("Error al intentar iniciar sesión. Verifique sus credenciales o conexión.");
+        }
         finally
         {
             _isBusy = false;

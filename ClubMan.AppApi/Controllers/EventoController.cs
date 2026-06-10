@@ -36,7 +36,7 @@ public class EventoController : TenantController
     [HttpGet("byId/{eventoId}", Name = "GetEventoById")]
     public async Task<EventoViewModel> GetById(long eventoId)
     {
-        return await _http.GetFromJsonAsync<EventoViewModel>($"/evento/byId/{eventoId}");
+        return await _http.GetFromJsonAsync<EventoViewModel>($"api/evento/byId/{eventoId}");
     }
     
     [HttpPost(Name = "AddEvento")]

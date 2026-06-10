@@ -56,6 +56,15 @@ public record Embarcacion
     public string Seguro { get; set; }
     public string PermisoNavegacion { get; set; }
     public DateTime Fecha { get; set; }
+    
+    public int Pietaje { get; set; }
+    public string Estatus { get; set; }
+    public DateTime MatriculaVence { get; set; }
+    public DateTime SeguroVence { get; set; }
+    public string Observacion { get; set; }
+    public string Muelle { get; set; }
+    public string MuelleUbicacion { get; set; }
+    
 }
 
 public record Revision

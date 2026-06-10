@@ -5,30 +5,151 @@
 @inject ICloudStorageService CloudStorageService
 
 
-<ListContent @ref="_dataGrid" IconName="IconName.IdCard" OnRowClicked="DoShowDetail" TItem="Socio" Title="Socios" LoadDataAsync="() => ApiService.GetSocios(AppState.ClubKey)">
-    <Columns>
-        <GridColumn Field="NumeroCarnet" Width="120px" HeaderText="Carnet"/>
-        <GridColumn Field="FechaMembresia" Width="120px" HeaderText="Desde" Format="dd-MMM-yyyy"></GridColumn>
-        <GridColumn Field="Nombre" HeaderText="Nombre"/>
-        <GridColumn Field="Celular" Width="120px"></GridColumn>
-        <GridColumn Field="TipoSocio" Width="120px" HeaderText="Tipo"></GridColumn>
-        <GridColumn Field="EstatusMembresia" Width="120px" HeaderText="Estatus"></GridColumn>
-    </Columns>
-</ListContent>
+<MainContent Title="Socios" IconName="IconName.IdCard">
+    <ChildContent>
+        <Tabs @bind-SelectedTab="_selectedTab">
+            <Items>
+                <Tab Name="socios">Socios</Tab>
+                <Tab Name="dependientes">Dependientes</Tab>
+            </Items>
+            <Content>
+                <TabPanel Name="socios">
+                    @if (_socios == null)
+                    {
+                        <Loading />
+                    }
+                    else
+                    {
+                        <SfGrid @ref="_gridSocios" DataSource="_socios"
+                                AdaptiveUIMode="AdaptiveMode.Both"
+                                AllowFiltering="true"
+                                AllowSorting="true"
+                                AllowMultiSorting="true"
+                                AllowPaging="true">
+                            <GridFilterSettings Type="FilterType.Excel" ShowFilterBarStatus="true" />
+                            <GridPageSettings PageSize="10" PageSizes="_pageSize" />
+                            <GridColumns>
+                                <GridColumn Field="NumeroCarnet" Width="120px" HeaderText="Carnet" />
+                                <GridColumn Field="FechaMembresia" Width="120px" HeaderText="Desde" Format="dd-MMM-yyyy"></GridColumn>
+                                <GridColumn Field="Nombre" HeaderText="Nombre" />
+                                <GridColumn Field="Celular" Width="120px"></GridColumn>
+                                <GridColumn Field="TipoSocio" Width="120px" HeaderText="Tipo"></GridColumn>
+                                <GridColumn Field="EstatusMembresia" Width="120px" HeaderText="Estatus"></GridColumn>
+                            </GridColumns>
+                            <GridEvents TValue="Socio" OnRecordClick="OnSocioClick"></GridEvents>
+                            <GridTemplates>
+                                <ToolbarTemplate>
+                                    <ListToolPanel OnSearch="async (searchTerm) => await _gridSocios.SearchAsync(searchTerm)" FilterModel="FilterModel.Empty()" OnRefresh="async () => await LoadData()" />
+                                </ToolbarTemplate>
+                            </GridTemplates>
+                        </SfGrid>
+                    }
+                </TabPanel>
+                <TabPanel Name="dependientes">
+                    @if (_socios == null)
+                    {
+                        <Loading />
+                    }
+                    else
+                    {
+                        <SfGrid @ref="_gridDependientes" DataSource="_dependientesView"
+                                AdaptiveUIMode="AdaptiveMode.Both"
+                                AllowFiltering="true"
+                                AllowSorting="true"
+                                AllowMultiSorting="true"
+                                AllowPaging="true">
+                            <GridFilterSettings Type="FilterType.Excel" ShowFilterBarStatus="true" />
+                            <GridPageSettings PageSize="10" PageSizes="_pageSize" />
+                            <GridColumns>
+                                <GridColumn Field="NumeroCarnet" Width="120px" HeaderText="Carnet" />
+                                <GridColumn Field="Nombre" HeaderText="Nombre" />
+                                <GridColumn Field="NombreSocio" HeaderText="Socio Principal" />
+                                <GridColumn Field="TipoDependiente" Width="150px" HeaderText="Tipo" />
+                                <GridColumn Field="Edad" Width="100px" HeaderText="Edad" />
+                                <GridColumn Field="Sexo" Width="100px" HeaderText="Sexo" />
+                                <GridColumn Field="Estatus" Width="120px" HeaderText="Estatus" />
+                            </GridColumns>
+                            <GridEvents TValue="DependienteView" OnRecordClick="OnDependienteClick"></GridEvents>
+                            <GridTemplates>
+                                <ToolbarTemplate>
+                                    <ListToolPanel OnSearch="async (searchTerm) => await _gridDependientes.SearchAsync(searchTerm)" FilterModel="FilterModel.Empty()" OnRefresh="async () => await LoadData()" />
+                                </ToolbarTemplate>
+                            </GridTemplates>
+                        </SfGrid>
+                    }
+                </TabPanel>
+            </Content>
+        </Tabs>
+    </ChildContent>
+</MainContent>
 
 @code {
-    FilePicker _filePicker;
-    ListContent<Socio> _dataGrid;
+    private List<Socio> _socios;
+    private List<DependienteView> _dependientesView;
+    private string _selectedTab = "socios";
+    private SfGrid<Socio> _gridSocios;
+    private SfGrid<DependienteView> _gridDependientes;
+    private object[] _pageSize = { 10, 25, 50, 100, 200 };
+
+    public record DependienteView : DependienteSocio
+    {
+        public long SocioId { get; set; }
+        public string NombreSocio { get; set; }
+    }
+
     [CascadingParameter]
     private AppState AppState { get; set; }
 
-    Modal _uploadFile;
-    
-    private void DoShowDetail(Socio socio)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        NavigationManager.NavigateTo($"/PerfilSocio/{socio.Id}");
+        if (firstRender)
+        {
+            await LoadData();
+        }
     }
 
-    
+    private async Task LoadData()
+    {
+        try
+        {
+            _socios = await ApiService.GetSocios(AppState.ClubKey);
+            _dependientesView = _socios.SelectMany(s => s.Dependientes.Select(d => new DependienteView
+            {
+                Id = d.Id,
+                NumeroCarnet = d.NumeroCarnet,
+                Nombre = d.Nombre,
+                TipoDependiente = d.TipoDependiente,
+                FechaNacimiento = d.FechaNacimiento,
+                Nacionalidad = d.Nacionalidad,
+                Sexo = d.Sexo,
+                Celular = d.Celular,
+                Email = d.Email,
+                LugarTrabajo = d.LugarTrabajo,
+                Posicion = d.Posicion,
+                DireccionTrabajo = d.DireccionTrabajo,
+                TelefonoTrabajo = d.TelefonoTrabajo,
+                FotoUrl = d.FotoUrl,
+                Estatus = d.Estatus,
+                MovimientoId = d.MovimientoId,
+                SocioId = s.Id,
+                NombreSocio = s.Nombre
+            })).ToList();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            await NotificationService.Error("Error al cargar los datos.");
+        }
+    }
 
+    private void OnSocioClick(RecordClickEventArgs<Socio> arg)
+    {
+        NavigationManager.NavigateTo($"/PerfilSocio/{arg.RowData.Id}");
+    }
+
+    private void OnDependienteClick(RecordClickEventArgs<DependienteView> arg)
+    {
+        NavigationManager.NavigateTo($"/PerfilSocio/{arg.RowData.SocioId}");
+    }
 }
