@@ -17,9 +17,10 @@
             <DataGridColumn Field="Nombre" Caption="Nombre"/>
             <DataGridColumn Field="Marca" Caption="Marca"/>
             <DataGridColumn Field="Tipo" Caption="Tipo"/>
-            <DataGridColumn Field="Localizacion" Caption="Localizacion"/>
             <DataGridColumn Field="Eslora" Caption="Eslora"/>
-            <DataGridColumn Field="Manga" Caption="Manga"/>
+            <DataGridColumn Field="Pietaje" Caption="Pietaje"/>
+            <DataGridColumn Field="Estatus" Caption="Estatus"/>
+            <DataGridColumn Field="Localizacion" Caption="Localización"/>
         </DataGridColumns>
         <ButtonRowTemplate>
             <Button Color="Color.Primary" Margin="Margin.Is1.FromTop" Border="Blazorise.Border.RoundedCircle" Outline="false" Clicked="DoShowAdd">
@@ -34,21 +35,29 @@ else
 }
 
 <Modal @ref="editDialog">
-    <ModalContent Centered>
+    <ModalContent Centered Size="ModalSize.ExtraLarge">
         <ModalHeader>
-            <ModalTitle>@(isCreating ? "Nueva Embarcación" : "Editando Embarcación")</ModalTitle>
+            <ModalTitle>@(isCreating ? "Nueva Embarcación" : "Editando Embarcación") - @($"{Socio.Nombre} ({Socio.Nombre})")</ModalTitle>
             <CloseButton Clicked="DoRevertEdit"/>
         </ModalHeader>
         <ModalBody>
             <Validations @ref="editValidator" Mode="ValidationMode.Manual">
-                <Validation Validator="ValidationRule.IsNotEmpty">
+                <Fields>
+                    <Validation Validator="ValidationRule.IsNotEmpty">
+                        <Field >
+                            <FieldLabel ColumnSize="ColumnSize.Is4">Nombre</FieldLabel>
+                            <FieldBody ColumnSize="ColumnSize.Is8">
+                                <TextEdit ReadOnly="@(!isCreating)" @bind-Text="_editRow.Nombre"/>
+                            </FieldBody>
+                        </Field>
+                    </Validation>
                     <Field >
-                        <FieldLabel ColumnSize="ColumnSize.Is4">Nombre</FieldLabel>
+                        <FieldLabel ColumnSize="ColumnSize.Is4">Estatus</FieldLabel>
                         <FieldBody ColumnSize="ColumnSize.Is8">
-                            <TextEdit ReadOnly="@(!isCreating)" @bind-Text="_editRow.Nombre"/>
+                            <TextEdit @bind-Text="_editRow.Estatus"/>
                         </FieldBody>
                     </Field>
-                </Validation>
+                </Fields>
                 <Fields>
                     <Validation Validator="ValidationRule.IsNotEmpty">
                         <Field >
@@ -81,15 +90,37 @@ else
                             <NumericEdit TValue="Double" @bind-Value="_editRow.Manga"/>
                         </FieldBody>
                     </Field>
-                </Fields>
-                <Validation Validator="ValidationRule.IsNotEmpty">
                     <Field >
-                        <FieldLabel ColumnSize="ColumnSize.Is4">Ubicación</FieldLabel>
+                        <FieldLabel ColumnSize="ColumnSize.Is4">Pietaje</FieldLabel>
                         <FieldBody ColumnSize="ColumnSize.Is8">
-                            <TextEdit @bind-Text="_editRow.Localizacion"/>
+                            <NumericEdit TValue="int" @bind-Value="_editRow.Pietaje"/>
                         </FieldBody>
                     </Field>
-                </Validation>
+                </Fields>
+                <Fields>
+                    <Validation Validator="ValidationRule.IsNotEmpty">
+                        <Field ColumnSize="ColumnSize.Is12">
+                            <FieldLabel ColumnSize="ColumnSize.Is4">Ubicación</FieldLabel>
+                            <FieldBody ColumnSize="ColumnSize.Is8">
+                                <TextEdit @bind-Text="_editRow.Localizacion"/>
+                            </FieldBody>
+                        </Field>
+                    </Validation>
+                </Fields>
+                <Fields>
+                    <Field >
+                        <FieldLabel ColumnSize="ColumnSize.Is4">Muelle</FieldLabel>
+                        <FieldBody ColumnSize="ColumnSize.Is8">
+                            <TextEdit @bind-Text="_editRow.Muelle"/>
+                        </FieldBody>
+                    </Field>
+                    <Field >
+                        <FieldLabel ColumnSize="ColumnSize.Is4">Ubic. Muelle</FieldLabel>
+                        <FieldBody ColumnSize="ColumnSize.Is8">
+                            <TextEdit @bind-Text="_editRow.MuelleUbicacion"/>
+                        </FieldBody>
+                    </Field>
+                </Fields>
                 <Fields>
                     <Field >
                         <FieldLabel ColumnSize="ColumnSize.Is4">Matricula</FieldLabel>
@@ -97,11 +128,24 @@ else
                             <TextEdit  @bind-Text="_editRow.Matricula"/>
                         </FieldBody>
                     </Field>
-                
+                    <Field >
+                        <FieldLabel ColumnSize="ColumnSize.Is4">Vence</FieldLabel>
+                        <FieldBody ColumnSize="ColumnSize.Is8">
+                            <DateEdit TValue="DateTime" @bind-Date="_editRow.MatriculaVence"/>
+                        </FieldBody>
+                    </Field>
+                </Fields>
+                <Fields>
                     <Field >
                         <FieldLabel ColumnSize="ColumnSize.Is4">Seguro</FieldLabel>
                         <FieldBody ColumnSize="ColumnSize.Is8">
                             <TextEdit @bind-Text="_editRow.Seguro"/>
+                        </FieldBody>
+                    </Field>
+                    <Field >
+                        <FieldLabel ColumnSize="ColumnSize.Is4">Vence</FieldLabel>
+                        <FieldBody ColumnSize="ColumnSize.Is8">
+                            <DateEdit TValue="DateTime" @bind-Date="_editRow.SeguroVence"/>
                         </FieldBody>
                     </Field>
                 </Fields>
@@ -117,6 +161,14 @@ else
                         <FieldLabel ColumnSize="ColumnSize.Is4">Fecha</FieldLabel>
                         <FieldBody ColumnSize="ColumnSize.Is8">
                             <DateEdit @bind-Date="_editRow.Fecha"/>
+                        </FieldBody>
+                    </Field>
+                </Fields>
+                <Fields>
+                    <Field ColumnSize="ColumnSize.Is12">
+                        <FieldLabel ColumnSize="ColumnSize.Is4">Observación</FieldLabel>
+                        <FieldBody ColumnSize="ColumnSize.Is8">
+                            <MemoEdit Rows="3" @bind-Text="_editRow.Observacion"/>
                         </FieldBody>
                     </Field>
                 </Fields>
