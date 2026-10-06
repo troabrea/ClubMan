@@ -84,6 +84,7 @@ public class UsuarioAppController : ControllerBase
     [HttpPut(Name = "UpdateUsuarioApp")]
     public async Task<IActionResult> Put([FromBody] UsuarioApp usuario)
     {
+        // log payload
         var dbUser = await _db.UsuariosApp.FirstOrDefaultAsync(x => x.UsuarioId == usuario.UsuarioId);
         if (dbUser != null)
         {

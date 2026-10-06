@@ -1,5 +1,6 @@
 using ClubMan.Shared.Model;
 using ClubMan.WebApi.Model;
+using ClubMan.WebApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -57,6 +58,9 @@ public class CobroController : TenantController
         dbCobro.ConfirmadoEn = cobro.ConfirmadoEn;
         
         await _db.SaveChangesAsync();
+        
+        Hangfire.BackgroundJob.Requeue(Hangfire.BackgroundJob.Schedule<EmailSenderService>(x => x.SendCobroNotification(cobro.Id), TimeSpan.FromSeconds(10)));
+        
         return Ok(cobro);
     }
     

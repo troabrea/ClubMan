@@ -25,12 +25,16 @@ public class SocioController : TenantController
     [HttpGet( "{socioId:long}", Name = "GetSocio")]
     public async Task<Socio> GetById(long socioId)
     {
-        return await _http.GetFromJsonAsync<Socio>($"api/Socio/{socioId}");
+        var socio = await _http.GetFromJsonAsync<Socio>($"api/Socio/{socioId}");
+        socio.Dependientes = socio.Dependientes.Where(x => x.Estatus != EstatusMovimiento.Rechazado).ToList();
+        return socio;
     }
     
     [HttpGet( "ByCedula/{cedula}", Name = "GetSocioByCedula")]
     public async Task<Socio> GetByCedula(string cedula)
     {
-        return await _http.GetFromJsonAsync<Socio>($"api/Socio/ByCedula/{cedula}");
+        var socio = await _http.GetFromJsonAsync<Socio>($"api/Socio/ByCedula/{cedula}");
+        socio.Dependientes = socio.Dependientes.Where(x => x.Estatus != EstatusMovimiento.Rechazado).ToList();
+        return socio;   
     }
 }

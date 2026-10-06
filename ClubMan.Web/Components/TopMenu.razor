@@ -110,12 +110,16 @@
             }
             _user.ClaveHash = _newPassword;
             await SystemApiService.UpdateUsuario(_user);
-            await editDialog.Hide();
+        }
+        catch (Exception ex)
+        {
+            await NotificationService.Error(ex.Message);
         }
         finally
         {
             _isBusy = false;
-        }
+            await editDialog.Hide();
+        } 
     }
     
     protected override void OnParametersSet()

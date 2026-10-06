@@ -2,6 +2,7 @@ using ClubMan.Shared.Events;
 using ClubMan.Shared.Model;
 using ClubMan.Shared.ViewModel;
 using ClubMan.WebApi.Model;
+using ClubMan.WebApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -116,8 +117,14 @@ public class EventoController : TenantController
         {
             evento.Costo = instalacion.CostoReserva;
         }
+        
+        // Asegurar que el ID sea 0 para inserción si es autoincremental
+        evento.Id = 0;
+        
         _db.Add(evento);
         await _db.SaveChangesAsync();
+        //
+        Hangfire.BackgroundJob.Requeue(Hangfire.BackgroundJob.Schedule<EmailSenderService>(x => x.SendEventNotification(evento.Id), TimeSpan.FromSeconds(10)));
         //
         return Ok();
     }
@@ -125,12 +132,26 @@ public class EventoController : TenantController
     [HttpPut(Name = "UpdateEvento")]
     public async Task<IActionResult> Put([FromBody] EventoDeSocio evento)
     {
-        var entry = _db.Entry(evento);
-        if (entry.State == EntityState.Detached || entry.State == EntityState.Unchanged)
+        var dbEvento = await _db.EventosDeSocio
+            .Include(x => x.Invitados)
+            .FirstOrDefaultAsync(x => x.Id == evento.Id);
+
+        if (dbEvento == null)
         {
-            entry.State = EntityState.Modified;
-            await _db.SaveChangesAsync();
+            return NotFound();
         }
+
+        _db.Entry(dbEvento).CurrentValues.SetValues(evento);
+        
+        // Actualizar invitados (OwnsMany)
+        if (evento.Invitados != null)
+        {
+            dbEvento.Invitados.Clear();
+            dbEvento.Invitados.AddRange(evento.Invitados);
+        }
+
+        await _db.SaveChangesAsync();
+        
         return Ok();
     }
 

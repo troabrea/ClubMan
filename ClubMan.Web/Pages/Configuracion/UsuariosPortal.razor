@@ -7,6 +7,7 @@
         <GridColumn Field="@nameof(Usuario.Rol)" HeaderText="Role"/>
         <GridColumn Field="@nameof(Usuario.Nombre)" HeaderText="Nombre"/>
         <GridColumn Field="@nameof(Usuario.UsuarioId)" HeaderText="Id de Usuario"/>
+        <GridColumn Field="@nameof(Usuario.Activo)" HeaderText="Activo"/>
     </Columns>
     
 </ListContent>
@@ -45,6 +46,10 @@
                             <TextEdit @bind-Text="_editRow.ClaveHash" Role="Blazorise.TextRole.Password" Placeholder="Clave"/>
                         </Field>
                     </Validation>
+                    <Field Horizontal="false" ColumnSize="ColumnSize.Is12">
+                        <FieldLabel TextColor="TextColor.Black50">Activo</FieldLabel>
+                        <Check TValue="bool" @bind-Checked="_editRow.Activo" Placeholder="Nombre"/>
+                    </Field>
                 </Fields>
             </Validations>
         </ModalBody>

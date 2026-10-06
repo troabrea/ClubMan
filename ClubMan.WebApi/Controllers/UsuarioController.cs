@@ -47,7 +47,7 @@ public class UsuarioController : ControllerBase
     [Produces(typeof(LoggedUserViewModel))]
     public async Task<IActionResult> LoginUser([FromBody] LoginViewModel loginViewModel)
     {
-        var user = await _db.Usuarios.Where(x => x.UsuarioId == loginViewModel.UsuarioId && x.ClaveHash == loginViewModel.Clave).SingleOrDefaultAsync();
+        var user = await _db.Usuarios.Where(x => x.UsuarioId == loginViewModel.UsuarioId && x.ClaveHash == loginViewModel.Clave && x.Activo == true).SingleOrDefaultAsync();
         if (user == null) return NotFound();
         var empresa = await _db.Empresas.Where(x => x.Id == user.EmpresaId).SingleOrDefaultAsync();
         if (empresa == null) return BadRequest();
@@ -72,11 +72,19 @@ public class UsuarioController : ControllerBase
     public async Task<IActionResult> Put([FromBody] Usuario usuario)
     {
         var entry = _db.Entry(usuario);
-        if (entry.State != EntityState.Detached || entry.State == EntityState.Unchanged)
+        var dbUsuario = _db.Usuarios.SingleOrDefault(x => x.Id == usuario.Id);
+        if (dbUsuario == null)
         {
-            entry.State = EntityState.Modified;
-            await _db.SaveChangesAsync();
-        } 
+            return NotFound();
+        }
+        dbUsuario.Nombre = usuario.Nombre;
+        dbUsuario.Activo = usuario.Activo;
+        dbUsuario.Rol = usuario.Rol;
+        dbUsuario.ClaveHash = usuario.ClaveHash;
+        dbUsuario.ClaveSalt = usuario.ClaveSalt;
+        dbUsuario.EmpresaId = usuario.EmpresaId;
+        
+        await _db.SaveChangesAsync();
        
         return Ok();
     }

@@ -1,5 +1,7 @@
 using ClubMan.WebApi.Model;
 using ClubMan.WebApi.Services;
+using Hangfire;
+using Hangfire.MemoryStorage;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,6 +16,8 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddHttpClient();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddHangfire(config => config.UseMemoryStorage());
+builder.Services.AddHangfireServer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
@@ -28,11 +32,19 @@ var app = builder.Build();
 if(!app.Environment.IsDevelopment()) {
     app.UseHttpsRedirection();
 }
+
+
 app.UseAuthorization();
 
 app.MapControllers();
 
 app.UseRouting();
+
+app.UseHangfireDashboard(options:new DashboardOptions()
+{
+    DashboardTitle = "ClubMan Api",
+    Authorization = new [] { new HfAuthorizationFilter() }
+});
 
 app.MapControllerRoute(
     name: "default",

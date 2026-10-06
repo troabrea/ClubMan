@@ -35,7 +35,7 @@ public class SystemApiService : ISystemApiService
 
     public async Task UpdateUsuario(Usuario usuario)
     {
-        var result = await _httpClient.PostAsJsonAsync<Usuario>("Usuario", usuario);
+        var result = await _httpClient.PutAsJsonAsync<Usuario>("Usuario", usuario);
         result.EnsureSuccessStatusCode();
     }
 }
