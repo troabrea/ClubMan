@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using System.Collections.Concurrent;
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging.Abstractions;
 using ClubMan.Shared.Model;
 using ClubMan.WebApi.Model;
@@ -49,23 +48,22 @@ public sealed class SqlServerAccessTests : IAsyncLifetime
     }
 
     [SqlServerFact]
-    public async Task SqlServer_presence_exit_and_guest_admission_share_the_access_lock()
+    public async Task SqlServer_exit_does_not_invalidate_daily_host_entry()
     {
         using var db = Database();
         var now = DateTime.UtcNow;
-        var options = Options.Create(new PresenciaOptions { ExigirAnfitrion = true, DesdeUtc = now.AddMinutes(-1), VigenciaMinutos = 120 });
-        var entered = await new RegistroAccesoService(db, new AccesoService(db), () => now, options).CarnetAsync("test-card", _porter, "entry");
+        var entered = await new RegistroAccesoService(db, new AccesoService(db), () => now).CarnetAsync("test-card", _porter, "entry");
         var invitation = new InvitacionDeSocio { SocioId = 1, NumeroCarnet = "test-card", NumeroIdentidad = "guest-test" };
         db.Add(invitation); await db.SaveChangesAsync();
         using var exitDb = Database(); using var guestDb = Database();
         var results = await Task.WhenAll(
-            new RegistroAccesoService(exitDb, new AccesoService(exitDb), () => now.AddSeconds(1), options).SalidaAsync(entered.RegistroId.Value, _porter, "exit"),
-            new RegistroAccesoService(guestDb, new AccesoService(guestDb), () => now.AddSeconds(2), options).InvitadoAsync(invitation.Id, _porter, "guest"));
+            new RegistroAccesoService(exitDb, new AccesoService(exitDb), () => now.AddSeconds(1)).SalidaAsync(entered.RegistroId.Value, _porter, "exit"),
+            new RegistroAccesoService(guestDb, new AccesoService(guestDb), () => now.AddSeconds(2)).InvitadoAsync(invitation.Id, _porter, "guest"));
         Assert.Null(results[0].Rechazo);
-        Assert.True(results[1].Rechazo == null || results[1].Rechazo.Code == "HOST_NOT_PRESENT");
-        Assert.Equal(ClubMan.Shared.Dto.EstadoPresencia.Fuera,
-            (await new PresenciaService(db, options).ConsultarAsync(1, now.AddSeconds(3))).Estado);
-        Assert.Equal(results[1].Rechazo == null ? 1 : 0,
+        Assert.Null(results[1].Rechazo);
+        Assert.Equal(ClubMan.Shared.Dto.EstadoPresencia.Dentro,
+            (await new PresenciaService(db).ConsultarAsync(1, now.AddSeconds(3))).Estado);
+        Assert.Equal(1,
             await db.RegistrosAcceso.CountAsync(x => x.TipoPersona == TipoPersonaAcceso.Invitado));
     }
 
@@ -122,6 +120,8 @@ public sealed class SqlServerAccessTests : IAsyncLifetime
     public async Task SqlServer_application_lock_protects_last_guest_slot()
     {
         using var db = Database();
+        Assert.Null((await new RegistroAccesoService(db, new AccesoService(db))
+            .CarnetAsync("test-card", _porter, null)).Rechazo);
         var invitations = Enumerable.Range(0, 3).Select(_ => new InvitacionDeSocio
             { SocioId = 1, NumeroCarnet = "test-card", NumeroIdentidad = "guest-test" }).ToArray();
         db.AddRange(invitations);
@@ -135,7 +135,7 @@ public sealed class SqlServerAccessTests : IAsyncLifetime
         var results = await Task.WhenAll(Enter(invitations[1].Id), Enter(invitations[2].Id));
         Assert.Single(results.Where(x => x.Rechazo == null));
         Assert.Equal("GUEST_MONTHLY_LIMIT_REACHED", Assert.Single(results.Where(x => x.Rechazo != null)).Rechazo.Code);
-        Assert.Equal(2, await db.RegistrosAcceso.CountAsync());
+        Assert.Equal(3, await db.RegistrosAcceso.CountAsync());
         Assert.Equal(2, (await db.VisitasInvitado.SingleAsync()).Cantidad);
     }
 

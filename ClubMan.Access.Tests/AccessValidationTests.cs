@@ -170,12 +170,13 @@ public sealed partial class AccessTests
     public async Task Valid_guest_is_recorded_and_invitation_is_consumed()
     {
         await UpdateMember(EstatusMembresia.Activa);
+        await RecordHostEntry();
         var invitation = await Invitation();
         Assert.Equal(200, Status(await WebController().PostVisitaInvitadoSocio(invitation.Id, PorteroId)));
         Assert.Single(await _db.VisitasInvitado.ToListAsync());
         Assert.Equal(EstatusInvitacion.Utilizada, (await _db.InvitacionesDeSocio.FindAsync(invitation.Id)).Estatus);
         Rejected(await WebController().PostVisitaInvitadoSocio(invitation.Id, PorteroId), 409, "INVITATION_NOT_AVAILABLE");
-        Assert.Equal(1, (await _db.Visitas.SingleAsync()).Cantidad);
+        Assert.Equal(2, (await _db.Visitas.SingleAsync()).Cantidad);
     }
 
     private async Task AddAdditional(EstatusMovimiento status = EstatusMovimiento.Aprobado)

@@ -58,23 +58,26 @@ public sealed partial class AccessTests
     public async Task Guest_retry_with_same_key_does_not_consume_another_visit()
     {
         await UpdateMember(EstatusMembresia.Activa);
+        await RecordHostEntry(NovemberUtc.AddSeconds(-1));
         var invitation = await Invitation();
         _accessor.HttpContext.Request.Headers["Idempotency-Key"] = "guest-operation";
         Assert.Equal(200, Status(await WebAt(NovemberUtc).PostVisitaInvitadoSocio(invitation.Id, PorteroId)));
         Assert.Equal(200, Status(await WebAt(NovemberUtc).PostVisitaInvitadoSocio(invitation.Id, PorteroId)));
+        Assert.Equal(200, Status(await WebAt(NovemberUtc.AddDays(1)).PostVisitaInvitadoSocio(invitation.Id, PorteroId)));
         Assert.Equal(1, (await _db.VisitasInvitado.SingleAsync()).Cantidad);
-        Assert.Single(await _db.RegistrosAcceso.ToListAsync());
+        Assert.Equal(2, await _db.RegistrosAcceso.CountAsync());
     }
 
     [Fact]
     public async Task Legacy_counts_and_document_formatting_do_not_reset_the_limit()
     {
         await UpdateMember(EstatusMembresia.Activa);
+        await RecordHostEntry(NovemberUtc.AddSeconds(-1));
         _db.Add(new VisitasInvitado { Id = "legacy", NumeroIdentidad = "g.u.e.s.t-test", Ano = 2026, Mes = 11, Cantidad = 2 });
         await _db.SaveChangesAsync();
         var invitation = await Invitation();
         Rejected(await WebAt(NovemberUtc).PostVisitaInvitadoSocio(invitation.Id, PorteroId), 403, "GUEST_MONTHLY_LIMIT_REACHED");
-        Assert.Empty(await _db.RegistrosAcceso.ToListAsync());
+        Assert.Single(await _db.RegistrosAcceso.ToListAsync());
         Assert.Equal(2, (await _db.VisitasInvitado.SingleAsync()).Cantidad);
     }
 
@@ -85,11 +88,14 @@ public sealed partial class AccessTests
         var first = await Invitation(); var second = await Invitation(); var third = await Invitation();
         var beforeMidnight = new DateTime(2026, 12, 1, 3, 59, 0, DateTimeKind.Utc);
         var afterMidnight = beforeMidnight.AddMinutes(1);
+        await RecordHostEntry(beforeMidnight);
         Assert.Equal(200, Status(await WebAt(beforeMidnight).PostVisitaInvitadoSocio(first.Id, PorteroId)));
         Assert.Equal(200, Status(await WebAt(beforeMidnight).PostVisitaInvitadoSocio(second.Id, PorteroId)));
         Rejected(await WebAt(beforeMidnight).PostVisitaInvitadoSocio(third.Id, PorteroId), 403, "GUEST_MONTHLY_LIMIT_REACHED");
+        Rejected(await WebAt(afterMidnight).PostVisitaInvitadoSocio(third.Id, PorteroId), 403, "HOST_ENTRY_REQUIRED");
+        await RecordHostEntry(afterMidnight);
         Assert.Equal(200, Status(await WebAt(afterMidnight).PostVisitaInvitadoSocio(third.Id, PorteroId)));
-        var rows = await _db.RegistrosAcceso.ToListAsync();
+        var rows = await _db.RegistrosAcceso.Where(x => x.TipoPersona == TipoPersonaAcceso.Invitado).ToListAsync();
         Assert.Equal(2, rows.Count(x => x.Periodo == "2026_11"));
         Assert.Single(rows.Where(x => x.Periodo == "2026_12"));
     }
@@ -98,11 +104,14 @@ public sealed partial class AccessTests
     public async Task Save_failure_rolls_back_invitation_ledger_and_all_counters()
     {
         await UpdateMember(EstatusMembresia.Activa);
+        await RecordHostEntry(NovemberUtc.AddSeconds(-1));
         var invitation = await Invitation();
         using var failing = new FailingSaveContext(new DbContextOptionsBuilder<ClubManContext>().UseSqlite(_connection).Options);
         await Assert.ThrowsAsync<DbUpdateException>(() => WebAt(NovemberUtc, failing).PostVisitaInvitadoSocio(invitation.Id, PorteroId));
-        await NoVisits();
-        Assert.Empty(await _db.RegistrosAcceso.ToListAsync());
+        Assert.Equal(1, (await _db.Visitas.SingleAsync()).Cantidad);
+        Assert.Equal(1, (await _db.VisitasSocio.SingleAsync()).Cantidad);
+        Assert.Empty(await _db.VisitasInvitado.ToListAsync());
+        Assert.Single(await _db.RegistrosAcceso.ToListAsync());
         Assert.Equal(EstatusInvitacion.Sometida, (await _db.InvitacionesDeSocio.AsNoTracking().SingleAsync()).Estatus);
     }
 
@@ -110,6 +119,7 @@ public sealed partial class AccessTests
     public async Task Last_guest_slot_admits_only_one_of_two_concurrent_requests()
     {
         await UpdateMember(EstatusMembresia.Activa);
+        await RecordHostEntry(NovemberUtc.AddSeconds(-1));
         var first = await Invitation(); var second = await Invitation(); var third = await Invitation();
         Assert.Equal(200, Status(await WebAt(NovemberUtc).PostVisitaInvitadoSocio(first.Id, PorteroId)));
         var path = Path.GetTempFileName();
@@ -130,7 +140,7 @@ public sealed partial class AccessTests
             Assert.Equal("GUEST_MONTHLY_LIMIT_REACHED", Assert.Single(results.Where(x => x.Rechazo != null)).Rechazo.Code);
             using var verify = new ClubManContext(new DbContextOptionsBuilder<ClubManContext>().UseSqlite($"Data Source={path}").Options);
             Assert.Equal(2, (await verify.VisitasInvitado.SingleAsync()).Cantidad);
-            Assert.Equal(2, await verify.RegistrosAcceso.CountAsync());
+            Assert.Equal(3, await verify.RegistrosAcceso.CountAsync());
         }
         finally { SqliteConnection.ClearAllPools(); File.Delete(path); }
     }

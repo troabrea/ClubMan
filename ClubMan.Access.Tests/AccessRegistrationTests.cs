@@ -19,10 +19,12 @@ public sealed partial class AccessTests
         _db.Add(third);
         await _db.SaveChangesAsync();
         _db.ChangeTracker.Clear();
+        await RecordHostEntry();
+        await RecordHostEntry(carnetId: "TEST-2");
         Assert.Equal(200, Status(await WebController().PostVisitaInvitadoSocio(first.Id, PorteroId)));
         Assert.Equal(200, Status(await WebController().PostVisitaInvitadoSocio(second.Id, PorteroId)));
         Rejected(await WebController().PostVisitaInvitadoSocio(third.Id, PorteroId), 403, "GUEST_MONTHLY_LIMIT_REACHED");
-        Assert.Equal(2, (await _db.Visitas.SingleAsync()).Cantidad);
+        Assert.Equal(4, (await _db.Visitas.SingleAsync()).Cantidad);
         Assert.Equal(EstatusInvitacion.Sometida, (await _db.InvitacionesDeSocio.FindAsync(third.Id)).Estatus);
     }
 

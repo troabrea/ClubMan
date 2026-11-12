@@ -7,7 +7,6 @@ using ClubMan.Shared.Model;
 using ClubMan.WebApi.Model;
 using Microsoft.EntityFrameworkCore;
 using ClubMan.Shared.Dto;
-using Microsoft.Extensions.Options;
 
 namespace ClubMan.WebApi.Services;
 
@@ -21,13 +20,12 @@ public class RegistroAccesoService
     private readonly Func<DateTime> _utcNow;
     private readonly PresenciaService _presencia;
 
-    public RegistroAccesoService(ClubManContext db, AccesoService acceso, Func<DateTime> utcNow = null,
-        IOptions<PresenciaOptions> presencia = null)
+    public RegistroAccesoService(ClubManContext db, AccesoService acceso, Func<DateTime> utcNow = null)
     {
         _db = db;
         _acceso = acceso;
         _utcNow = utcNow ?? (() => DateTime.UtcNow);
-        _presencia = new PresenciaService(db, presencia);
+        _presencia = new PresenciaService(db);
     }
 
     public Task<ResultadoRegistroAcceso> CarnetAsync(string carnetId, Guid porteroId, string clave,
@@ -82,13 +80,9 @@ public class RegistroAccesoService
         if (rechazoCarnet != null) return new(rechazoCarnet);
         if (carnet.SocioId != invitacion.SocioId)
             return new(new(403, "INVITATION_HOST_MISMATCH", "La invitación no corresponde al carnet del anfitrión."));
-        if (_presencia.ExigirAnfitrion)
-        {
-            var presencia = await _presencia.ConsultarAsync(invitacion.SocioId, registro.FechaHoraUtc, ct);
-            if (presencia.Estado != EstadoPresencia.Dentro)
-                return new(new(presencia.Codigo == "PRESENCE_NOT_CONFIGURED" ? 503 : 403, presencia.Codigo,
-                    presencia.Estado == EstadoPresencia.Fuera ? "El anfitrión no está en el club." : "No se pudo confirmar la presencia del anfitrión."));
-        }
+        var presencia = await _presencia.ConsultarAsync(invitacion.SocioId, registro.FechaHoraUtc, ct);
+        if (presencia.Estado != EstadoPresencia.Dentro)
+            return new(new(403, presencia.Codigo, "El socio anfitrión debe registrar una entrada previa en el día de hoy."));
         var identidad = IdentidadAcceso.Normalizar(invitacion.NumeroIdentidad);
         if (string.IsNullOrEmpty(identidad))
             return new(new(400, "GUEST_IDENTITY_REQUIRED", "El invitado requiere un documento de identidad para controlar sus entradas."));

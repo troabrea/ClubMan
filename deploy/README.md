@@ -15,8 +15,9 @@ SQL y el orden de entrega del código reconciliado. No contiene binarios.
   `FechaFactura` para los consumidores actuales.
 - Dos notificaciones independientes por reserva, pendientes persistidos y job
   `notificar-solicitudes-evento` recuperable tras reinicio.
-- Salidas y correcciones de presencia. La exigencia al anfitrión permanece
-  desactivada por defecto.
+- Para admitir un invitado se exige una entrada previa del socio titular
+  anfitrión en el mismo día de America/Santo_Domingo. La validación siempre se
+  aplica, sin registrar salidas ni configurar plazos de permanencia.
 
 ## Build a cargo del usuario
 
@@ -33,7 +34,7 @@ dotnet publish ClubMan.AppApi/ClubMan.AppApi.csproj -c Release -o artifacts/rele
 
 No ejecutar los binarios nuevos contra una base que todavía no tenga las tres
 migraciones de esta entrega. El mapeo EF necesita las columnas de presencia
-aunque no se exija la presencia del anfitrión.
+para distinguir las entradas de los demás movimientos.
 
 ## Orden de aplicación
 
@@ -89,9 +90,12 @@ configuración efectiva antes de reemplazar archivos `appsettings` del servidor.
   copia contra un destino distinto sin seleccionar su configuración.
 - `EmailSettings` conserva el proveedor configurado. `EventsRecipient` tiene
   como valor predeterminado `coordinadoradeeventos@clubnautico.com.do`.
-- `Presencia:ExigirAnfitrion` debe permanecer `false` en esta entrega.
-  Activarla después requiere captura móvil de salidas, `DesdeUtc`,
-  `VigenciaMinutos` y una operación de conciliación acordada.
+- No se requiere configuración `Presencia`. Se retiraron `ExigirAnfitrion`,
+  `DesdeUtc` y `VigenciaMinutos`. Si existen en el destino, ya no se leen.
+  La entrada previa del anfitrión se comprueba en el registro individual;
+  contadores mensuales, dependientes y otros socios no sustituyen esa entrada.
+  A medianoche local empieza un día nuevo. Una salida o corrección no invalida
+  una entrada previa de ese día.
 - La sesión individual de Porteros sigue siendo un contrato futuro. No exigir
   un token nuevo que la app actual no envía.
 
@@ -110,3 +114,17 @@ integradas: Access.Tests, 141 aprobadas y 7 omitidas; WebApi.Tests, 22 aprobadas
 Las siete omitidas son específicas de SQL Server y el usuario acepta SQLite como
 validación de cierre. Después de esa instrucción solo se realiza revisión
 estática y preparación de código/documentación, sin build, publish o SQL remoto.
+
+## Corrección de la regla del anfitrión
+
+El usuario confirmó que solo se registrarán entradas. Esta versión exige
+siempre una entrada previa del anfitrión en el día del club. Sin ella devuelve
+403 `HOST_ENTRY_REQUIRED`, sin consumir invitación o cupo. No requiere cambios
+en la app ni otra migración. Los endpoints de salida/corrección ya preparados
+se conservan, pero no intervienen en esta regla y no constituyen trabajo
+pendiente para Porteros.
+
+Se actualizaron los casos de prueba de día local, medianoche, registros futuros,
+identidad del titular y reintentos. No se compilaron ni ejecutaron por la orden
+del usuario de no hacer builds. El resultado anterior de 163 aprobadas y siete
+omitidas corresponde al código anterior a esta corrección.
