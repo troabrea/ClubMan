@@ -1,4 +1,5 @@
 using System.Net;
+using ClubMan.Shared.Dto;
 using ClubMan.Shared.Events;
 using ClubMan.Shared.Model;
 using Microsoft.AspNetCore.Authorization;
@@ -38,28 +39,32 @@ public class AppEventsController : TenantController
             return BadRequest(ModelState);
         }
 
-        var result = await _http.PostAsJsonAsync("api/AppEvents/SolicitarInvitacion", solicitudInvitado);
-        //
-        if (result.StatusCode == HttpStatusCode.NotFound)
+        try
         {
-            return NotFound();
+            using var result = await _http.PostAsJsonAsync("api/AppEvents/SolicitarInvitacion", solicitudInvitado, HttpContext.RequestAborted);
+            if ((int)result.StatusCode >= 400 && (int)result.StatusCode < 500)
+                return new ContentResult { StatusCode = (int)result.StatusCode,
+                    ContentType = result.Content.Headers.ContentType?.ToString(),
+                    Content = await result.Content.ReadAsStringAsync(HttpContext.RequestAborted) };
+            if (!result.IsSuccessStatusCode)
+                return ErrorServicio(502, "UPSTREAM_ERROR", "El servicio de invitaciones no pudo completar la operación.");
+            var invitacion = await result.Content.ReadFromJsonAsync<InvitacionDeSocio>(cancellationToken: HttpContext.RequestAborted);
+            return Created($"invitaciones/{invitacion.Id}", invitacion);
         }
+        catch (OperationCanceledException) when (!HttpContext.RequestAborted.IsCancellationRequested)
+        {
+            return ErrorServicio(504, "UPSTREAM_TIMEOUT", "El servicio de invitaciones no respondió a tiempo.");
+        }
+        catch (HttpRequestException)
+        {
+            return ErrorServicio(502, "UPSTREAM_UNAVAILABLE", "El servicio de invitaciones no está disponible.");
+        }
+    }
 
-        if (result.StatusCode == HttpStatusCode.Unauthorized)
-        {
-            return Unauthorized();
-        }
-        if (result.StatusCode == HttpStatusCode.Conflict)
-        {
-            return Conflict();
-        }
-        if (result.StatusCode == HttpStatusCode.Forbidden)
-        {
-            return Forbid();
-        }
-        var invitacion = await result.Content.ReadFromJsonAsync<InvitacionDeSocio>();
-        //
-        return Created($"invitaciones/{invitacion.Id.ToString()}", invitacion);
+    private ObjectResult ErrorServicio(int status, string code, string message)
+    {
+        _logger.LogWarning("Fallo de invitación {Code}; referencia {TraceId}", code, HttpContext.TraceIdentifier);
+        return StatusCode(status, new AccessErrorDto(code, message, HttpContext.TraceIdentifier));
     }
     
     [HttpDelete("RemoverInvitacion/{invitacionId:Guid}", Name = "RemoverInvitacion")]

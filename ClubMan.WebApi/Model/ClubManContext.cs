@@ -28,6 +28,8 @@ public class ClubManContext : DbContext
     public DbSet<EventoDeSocio> EventosDeSocio => Set<EventoDeSocio>();
     public DbSet<InvitacionDeSocio> InvitacionesDeSocio => Set<InvitacionDeSocio>();
     public DbSet<VisitaManual> VisitasManuales => Set<VisitaManual>();
+    public DbSet<NotificacionEvento> NotificacionesEvento => Set<NotificacionEvento>();
+    public DbSet<RegistroAcceso> RegistrosAcceso => Set<RegistroAcceso>();
     public DbSet<Visitas> Visitas => Set<Visitas>();
     public DbSet<VisitasInvitado> VisitasInvitado => Set<VisitasInvitado>();
     public DbSet<VisitasSocio> VisitasSocio => Set<VisitasSocio>();
@@ -35,6 +37,8 @@ public class ClubManContext : DbContext
     public DbSet<Cxc> Cxc => Set<Cxc>();
     public DbSet<Cobro> Cobros => Set<Cobro>();
     public DbSet<CobroSync> CobrosSync => Set<CobroSync>();
+    public DbSet<CobroParaERP> CobrosParaERP => Set<CobroParaERP>();
+    public DbSet<CobroAplicacionParaERP> CobroAplicacionesParaERP => Set<CobroAplicacionParaERP>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ConfigureAdminModel(modelBuilder);
@@ -47,6 +51,30 @@ public class ClubManContext : DbContext
         ConfigureTransactionsModel(modelBuilder);
         
         ConfigureCxcModel(modelBuilder);
+        ConfigureCobrosParaERP(modelBuilder);
+    }
+
+    private static void ConfigureCobrosParaERP(ModelBuilder modelBuilder)
+    {
+        // These integration tables are supplied by the database, not EF migrations.
+        modelBuilder.Entity<CobroParaERP>(b =>
+        {
+            b.ToTable("CobroParaERP", table => table.ExcludeFromMigrations());
+            b.HasKey(x => x.Id);
+            b.Property(x => x.CollectionDate).HasColumnType("date");
+            b.Property(x => x.Amount).HasPrecision(18, 2);
+            b.Property(x => x.ErpStatus).HasDefaultValue(0);
+            b.HasMany(x => x.Applications)
+                .WithOne()
+                .HasForeignKey(x => x.CobroParaERPId);
+        });
+
+        modelBuilder.Entity<CobroAplicacionParaERP>(b =>
+        {
+            b.ToTable("CobroAplicacionParaERP", table => table.ExcludeFromMigrations());
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Amount).HasPrecision(18, 2);
+        });
     }
 
     private static void ConfigureCxcModel(ModelBuilder modelBuilder)
@@ -65,6 +93,38 @@ public class ClubManContext : DbContext
     
     private static void ConfigureTransactionsModel(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<NotificacionEvento>(b =>
+        {
+            b.ToTable("NotificacionEvento");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.HuellaSolicitud).HasMaxLength(64).IsRequired();
+            b.Property(x => x.Destinatario).HasMaxLength(320);
+            b.Property(x => x.Asunto).HasMaxLength(512).IsRequired();
+            b.Property(x => x.Cuerpo).IsRequired();
+            b.Property(x => x.UltimoError).HasMaxLength(256);
+            b.Property(x => x.Version).IsConcurrencyToken();
+            b.HasIndex(x => new { x.SocioId, x.ReferenciaSolicitud, x.Destino }).IsUnique();
+            b.HasIndex(x => new { x.Estado, x.ProximoIntentoUtc });
+            b.HasIndex(x => x.EventoId);
+        });
+
+        modelBuilder.Entity<RegistroAcceso>(b =>
+        {
+            b.ToTable("RegistroAcceso");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Periodo).HasMaxLength(7).IsRequired();
+            b.Property(x => x.ClaveOperacion).HasMaxLength(128);
+            b.Property(x => x.HuellaOperacion).HasMaxLength(64).IsRequired();
+            b.Property(x => x.Motivo).HasMaxLength(500);
+            b.HasIndex(x => x.EntradaId).IsUnique().HasFilter("[EntradaId] IS NOT NULL AND [Movimiento] = 1");
+            b.HasOne<RegistroAcceso>().WithMany().HasForeignKey(x => x.EntradaId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(x => x.FechaHoraUtc).HasConversion(x => x, x => DateTime.SpecifyKind(x, DateTimeKind.Utc));
+            b.HasIndex(x => x.ClaveOperacion).IsUnique().HasFilter("[ClaveOperacion] IS NOT NULL");
+            b.HasIndex(x => new { x.FechaHoraUtc, x.Id });
+            b.HasIndex(x => new { x.SocioId, x.FechaHoraUtc });
+            b.HasOne<Socio>().WithMany().HasForeignKey(x => x.SocioId).OnDelete(DeleteBehavior.Restrict);
+        });
+
         modelBuilder.Entity<VisitaManual>(b =>
         {
             b.HasKey(b => b.Id);

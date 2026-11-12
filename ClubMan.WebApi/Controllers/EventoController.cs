@@ -17,11 +17,13 @@ public class EventoController : TenantController
 {
     private readonly ClubManContext _db;
     private readonly ILogger<EventoController> _logger;
+    private readonly SolicitudEventoService _solicitudes;
 
-    public EventoController(ClubManContext db, ILogger<EventoController> logger, IHttpContextAccessor httpContextAccessor) : base(httpContextAccessor)
+    public EventoController(ClubManContext db, ILogger<EventoController> logger, IHttpContextAccessor httpContextAccessor, SolicitudEventoService solicitudes) : base(httpContextAccessor)
     {
         _db = db;
         _logger = logger;
+        _solicitudes = solicitudes;
     }
     [HttpGet(Name = "GetEventos")]
     public async Task<IEnumerable<EventoViewModel>> Get()
@@ -112,23 +114,13 @@ public class EventoController : TenantController
     [HttpPost(Name = "AddEvento")]
     public async Task<IActionResult> Post([FromBody] EventoDeSocio evento)
     {
-        var instalacion = await _db.Instalaciones.FirstOrDefaultAsync(x => x.Id == evento.InstalacionId);
-        if (instalacion != null)
-        {
-            evento.Costo = instalacion.CostoReserva;
-        }
-        
-        // Asegurar que el ID sea 0 para inserción si es autoincremental
-        evento.Id = 0;
-        
-        _db.Add(evento);
-        await _db.SaveChangesAsync();
-        //
-        Hangfire.BackgroundJob.Requeue(Hangfire.BackgroundJob.Schedule<EmailSenderService>(x => x.SendEventNotification(evento.Id), TimeSpan.FromSeconds(10)));
-        //
+        var resultado = await _solicitudes.CrearAsync(evento, HttpContext.RequestAborted);
+        if (resultado.CodigoError != null)
+            return StatusCode(resultado.StatusCode, new { code = resultado.CodigoError, message = resultado.MensajeError,
+                traceId = HttpContext.TraceIdentifier });
         return Ok();
     }
-    
+
     [HttpPut(Name = "UpdateEvento")]
     public async Task<IActionResult> Put([FromBody] EventoDeSocio evento)
     {
@@ -141,7 +133,11 @@ public class EventoController : TenantController
             return NotFound();
         }
 
-        _db.Entry(dbEvento).CurrentValues.SetValues(evento);
+        var entry = _db.Entry(dbEvento);
+        var notificadoEmail = dbEvento.NotificadoEmail;
+        entry.CurrentValues.SetValues(evento);
+        dbEvento.NotificadoEmail = notificadoEmail;
+        entry.Property(x => x.NotificadoEmail).IsModified = false;
         
         // Actualizar invitados (OwnsMany)
         if (evento.Invitados != null)

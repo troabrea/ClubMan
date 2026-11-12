@@ -2,6 +2,7 @@ using ClubMan.Shared.Dto;
 using ClubMan.Shared.Events;
 using ClubMan.Shared.Model;
 using ClubMan.WebApi.Model;
+using ClubMan.WebApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -16,234 +17,40 @@ public class VisitasController : TenantController
 {
     private readonly ClubManContext _db;
     private readonly ILogger<VisitasController> _logger;
+    private readonly RegistroAccesoService _registro;
 
-    public VisitasController(ClubManContext db, ILogger<VisitasController> logger, IHttpContextAccessor httpContextAccessor) : base(httpContextAccessor)
+    public VisitasController(ClubManContext db, ILogger<VisitasController> logger, IHttpContextAccessor httpContextAccessor, RegistroAccesoService registro) : base(httpContextAccessor)
     {
         _db = db;
         _logger = logger;
+        _registro = registro;
     }
 
     [HttpPost("socio/{porteroId:Guid}", Name = "PostVisitaSocio")]
-    public async Task<IActionResult> PostVisitaSocio(Carnet carnet, Guid porteroId)
-    {
-        var periodoId = DateTime.Today.ToString("yyyy_MM");
+    public Task<IActionResult> PostVisitaSocio(Carnet carnet, Guid porteroId) => Responder(
+        _registro.CarnetAsync(carnet?.CarnetId, porteroId, ClaveOperacion, HttpContext.RequestAborted));
 
-        var visitaId = $"{carnet.SocioId}_{periodoId}";
-        
-        var visitaCarnetEvent = new VisitaCarnetRegistradaEvent()
-        {
-            Id = visitaId,
-            CarnetId = carnet.CarnetId,
-            TipoCarnet = carnet.Tipo,
-            FechaHora = DateTime.Now,
-            PorteroId = porteroId,
-            SocioId = carnet.SocioId,
-        };
-        
-        var visitaSocioEvent = new VisitaSocioRegistradaEvent()
-        {
-            Id = periodoId,
-            TipoCarnet = carnet.Tipo,
-            FechaHora = DateTime.Now
-        };
-
-        var visitaSocio = await _db.VisitasSocio.FindAsync(visitaId);
-        if (visitaSocio == null)
-        {
-            visitaSocio = new VisitasSocio()
-            {
-                Id = visitaId,
-            };
-            visitaSocio.Apply(visitaCarnetEvent);
-            _db.Add(visitaSocio);
-        }
-        else
-        {
-            visitaSocio.Apply(visitaCarnetEvent);
-        }
-
-        var visita = await _db.Visitas.FindAsync(periodoId);
-        if (visita == null)
-        {
-            visita = new Visitas()
-            {
-                Id = periodoId
-            };
-            visita.Apply(visitaSocioEvent);
-            _db.Add(visita);
-        }
-        else
-        {
-            visita.Apply(visitaSocioEvent);
-        }
-        
-        await _db.SaveChangesAsync();
-        
-        return Ok();
-    }
     [HttpPost("socio/adicional/{porteroId:Guid}", Name = "PostVisitaAdicionalSocio")]
-    
-    public async Task<IActionResult> PostVisitaAdicionalSocio(VisitaAdicionalSocioRegistradaEvent visitaEvent, Guid porteroId)
-    {
+    public Task<IActionResult> PostVisitaAdicionalSocio(VisitaAdicionalSocioRegistradaEvent solicitud, Guid porteroId) => Responder(
+        _registro.AdicionalAsync(solicitud, porteroId, ClaveOperacion, HttpContext.RequestAborted));
 
-        var periodoId = DateTime.Today.ToString("yyyy_MM");
-
-        var visitaId = $"{visitaEvent.SocioId}_{periodoId}";
-        visitaEvent.Id = visitaId;
-        
-        var visitaSocioEvent = new VisitaSocioRegistradaEvent()
-        {
-            Id = periodoId,
-            TipoCarnet = TipoCarnet.Adicional,
-            FechaHora = DateTime.Now
-        };
-        
-        var visitaAdicionalEvent = new VisitaAdicionalSocioRegistradaEvent()
-        {
-            Id = periodoId,
-            SocioId = visitaEvent.SocioId,
-            FechaHora = DateTime.Now,
-            CarnetId = visitaEvent.CarnetId,
-            NumeroIndentidad = visitaEvent.NumeroIndentidad
-        };
-        
-        var visitaSocio = await _db.VisitasSocio.FindAsync(visitaId);
-        if (visitaSocio == null)
-        {
-            visitaSocio = new VisitasSocio()
-            {
-                Id = visitaId,
-            };
-            visitaSocio.Apply(visitaAdicionalEvent);
-            _db.Add(visitaSocio);
-        }
-        else
-        {
-            visitaSocio.Apply(visitaAdicionalEvent);
-        }
-        
-        var visita = await _db.Visitas.FindAsync(periodoId);
-        if (visita == null)
-        {
-            visita = new Visitas()
-            {
-                Id = periodoId
-            };
-            visita.Apply(visitaSocioEvent);
-            _db.Add(visita);
-        }
-        else
-        {
-            visita.Apply(visitaSocioEvent);
-        }
-        
-        await _db.SaveChangesAsync();
-        
-        return Ok();
-    }
-    
     [HttpPost("socio/invitacion/{invitacionId:Guid}/{porteroId:Guid}", Name = "PostVisitaInvitadoSocio")]
-    public async Task<IActionResult> PostVisitaInvitadoSocio(Guid invitacionId, Guid porteroId)
+    public Task<IActionResult> PostVisitaInvitadoSocio(Guid invitacionId, Guid porteroId) => Responder(
+        _registro.InvitadoAsync(invitacionId, porteroId, ClaveOperacion, HttpContext.RequestAborted));
+
+    [HttpPost("salida/{entradaId:Guid}/{porteroId:Guid}")]
+    public Task<IActionResult> PostSalida(Guid entradaId, Guid porteroId) => Responder(
+        _registro.SalidaAsync(entradaId, porteroId, ClaveOperacion, ct: HttpContext.RequestAborted));
+
+    [HttpPost("presencia/desconocida/{entradaId:Guid}/{porteroId:Guid}")]
+    public Task<IActionResult> PostPresenciaDesconocida(Guid entradaId, Guid porteroId, CorregirPresenciaDto solicitud) => Responder(
+        _registro.SalidaAsync(entradaId, porteroId, ClaveOperacion, solicitud?.Motivo, true, HttpContext.RequestAborted));
+
+    [HttpGet("presencia/socio/{socioId:long}")]
+    public async Task<IActionResult> GetPresencia(long socioId, [FromServices] PresenciaService presencia)
     {
-        // using var session = _store.OpenSession(TenantId);
-        
-        var invitacion = await _db.FindAsync<InvitacionDeSocio>(invitacionId);
-        if (invitacion == null)
-        {
-            return NotFound();
-        }
-        if (invitacion.Estatus != EstatusInvitacion.Sometida)
-        {
-            return BadRequest("Invitación inválida");
-        }
-        var socio = await _db.FindAsync<Socio>(invitacion.SocioId);
-        
-        if (socio == null)
-        {
-            return BadRequest("Socio no encontrado");
-        }
-        
-        if (socio.EstatusMembresia == EstatusMembresia.Bloqueada || socio.EstatusMembresia == EstatusMembresia.Cancelada)
-        {
-            return Unauthorized();
-        }
-        
-        var periodoId = DateTime.Today.ToString("yyyy_MM");
-        
-        var visitaId = $"{invitacion.NumeroIdentidad}_{periodoId}";
-        
-        var visitaSocioId = $"{invitacion.SocioId}_{periodoId}";
-        
-        var visitaInvitadoEvent = new VisitaInvitadoRegistradaEvent()
-        {
-            Id = visitaSocioId,
-            FechaHora = DateTime.Now,
-            CarnetId = socio.NumeroCarnet,
-            SocioId = invitacion.SocioId,
-            NumeroIdentidad = invitacion.NumeroIdentidad,
-            InvitadoDe = string.Empty
-        };
-
-        var visitaInvitadoDeSocioEvent = new VisitaInvitadoSocioRegistradaEvent()
-        {
-            Id = visitaSocioId,
-            FechaHora = DateTime.Now,
-            CarnetId = socio.NumeroCarnet,
-            SocioId = invitacion.SocioId
-        };
-
-        var visitaInvitado = await _db.VisitasInvitado.FindAsync(visitaId);
-        if (visitaInvitado == null)
-        {
-            visitaInvitado = new VisitasInvitado()
-            {
-                Id = visitaId,
-            };
-            visitaInvitado.Apply(visitaInvitadoEvent);
-            _db.Add(visitaInvitado);
-        }
-        else
-        {
-            visitaInvitado.Apply(visitaInvitadoEvent);
-        }
-        
-        var visitaSocio = await _db.VisitasSocio.FindAsync(visitaSocioId);
-        if (visitaSocio == null)
-        {
-            visitaSocio = new VisitasSocio()
-            {
-                Id = visitaSocioId,
-            };
-            visitaSocio.Apply(visitaInvitadoDeSocioEvent);
-            _db.Add(visitaSocio);
-        }
-        else
-        {
-            visitaSocio.Apply(visitaInvitadoDeSocioEvent);
-        }
-        
-        var visita = await _db.Visitas.FindAsync(periodoId);
-        if (visita == null)
-        {
-            visita = new Visitas()
-            {
-                Id = periodoId
-            };
-            visita.Apply(visitaInvitadoDeSocioEvent);
-            _db.Add(visita);
-        }
-        else
-        {
-            visita.Apply(visitaInvitadoDeSocioEvent);
-        }
-
-        invitacion.Estatus = EstatusInvitacion.Utilizada;
-        invitacion.FechaHoraVisita = DateTime.Now;
-        
-        
-        await _db.SaveChangesAsync();
-        
-        return Ok();
+        if (!await _db.Socios.AnyAsync(x => x.Id == socioId, HttpContext.RequestAborted)) return NotFound();
+        return Ok(await presencia.ConsultarAsync(socioId, DateTime.UtcNow, HttpContext.RequestAborted));
     }
 
     [HttpGet(Name = "GetResumenVisitas")]
@@ -278,7 +85,8 @@ public class VisitasController : TenantController
     [HttpGet("socio/{socioId:long}", Name = "GetVisitasSocioActual")]
     public  async Task<VisitasSocio> GetVisitasSocioActual(long socioId)
     {
-        var periodoId = DateTime.Today.ToString("yyyy_MM");
+        var ahora = CalendarioClub.Ahora;
+        var periodoId = ahora.ToString("yyyy_MM");
         var visitaId = $"{socioId}_{periodoId}";
         
         var result = await _db.FindAsync<VisitasSocio>(visitaId);
@@ -286,8 +94,8 @@ public class VisitasController : TenantController
         {
             result = new()
             {
-                Ano = DateTime.Today.Year,
-                Mes = DateTime.Today.Month,
+                Ano = ahora.Year,
+                Mes = ahora.Month,
                 Id = visitaId,
                 SocioId = socioId
             };
@@ -298,20 +106,46 @@ public class VisitasController : TenantController
 
     [HttpPost("manual")]
     [Produces(typeof(VisitaManual))]
-    public async Task<IActionResult> PostVisitaManual(VisitaManual visitaManual)
+    public Task<IActionResult> PostVisitaManual(VisitaManual visita)
     {
-        if (!ModelState.IsValid)
-        {
-            return BadRequest(ModelState);
-        }
-
-        if (String.IsNullOrEmpty(visitaManual.Id))
-        {
-            visitaManual.Id = Guid.NewGuid().ToString();
-        }
-        _db.VisitasManuales.Add(visitaManual);
-        await _db.SaveChangesAsync();
-        return Ok(visitaManual);
+        if (!ModelState.IsValid) return Task.FromResult<IActionResult>(BadRequest(ModelState));
+        if (!Guid.TryParse(visita?.PorteroId, out var porteroId))
+            return Task.FromResult<IActionResult>(Denegar(new(400, "PORTER_REQUIRED", "Debe indicar el portero.")));
+        return Responder(_registro.ManualAsync(visita, porteroId, ClaveOperacion, HttpContext.RequestAborted));
     }
-    
+
+    [HttpGet("detalle/{ano:int}/{mes:int}")]
+    public async Task<IActionResult> GetDetalle(int ano, int mes, int pagina = 1, int tamano = 50, long? socioId = null)
+    {
+        if (ano < 1 || ano > 9998 || mes < 1 || mes > 12 || pagina < 1 || pagina > 1000000 || tamano < 1 || tamano > 200)
+            return BadRequest("Período o paginación inválidos.");
+        var periodo = $"{ano:D4}_{mes:D2}";
+        var query = _db.RegistrosAcceso.AsNoTracking().Where(x => x.Periodo == periodo && x.Movimiento == MovimientoAcceso.Entrada);
+        if (socioId.HasValue) query = query.Where(x => x.SocioId == socioId.Value);
+        var total = await query.CountAsync(HttpContext.RequestAborted);
+        var items = await query.OrderByDescending(x => x.FechaHoraUtc).ThenBy(x => x.Id)
+            .Skip((pagina - 1) * tamano).Take(tamano)
+            .Select(x => new RegistroAccesoDto(x.Id, x.FechaHoraUtc, x.SocioId, x.CarnetId, x.TipoPersona,
+                x.ReferenciaPersonaId, x.NumeroIdentidad, x.Nombre, x.PorteroId, x.InvitacionId,
+                _db.Socios.Where(s => s.Id == x.SocioId).Select(s => s.Nombre).FirstOrDefault()))
+            .ToListAsync(HttpContext.RequestAborted);
+        return Ok(new PaginaAccesosDto(total, pagina, tamano, items));
+    }
+
+    private string ClaveOperacion => Request.Headers.TryGetValue("Idempotency-Key", out var clave) ? clave.ToString() : null;
+
+    private async Task<IActionResult> Responder(Task<ResultadoRegistroAcceso> operacion)
+    {
+        var resultado = await operacion;
+        if (resultado.Rechazo != null) return Denegar(resultado.Rechazo);
+        if (resultado.RegistroId.HasValue) Response.Headers["X-Registro-Acceso-Id"] = resultado.RegistroId.Value.ToString();
+        return resultado.VisitaManual == null ? Ok() : Ok(resultado.VisitaManual);
+    }
+
+    private ObjectResult Denegar(RechazoAcceso rechazo)
+    {
+        _logger.LogInformation("Acceso rechazado {Code}; referencia {TraceId}", rechazo.Code, HttpContext.TraceIdentifier);
+        return StatusCode(rechazo.StatusCode,
+            new AccessErrorDto(rechazo.Code, rechazo.Message, HttpContext.TraceIdentifier));
+    }
 }

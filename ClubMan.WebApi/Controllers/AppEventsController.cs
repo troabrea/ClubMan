@@ -3,6 +3,7 @@ using ClubMan.Shared.Dto;
 using ClubMan.Shared.Events;
 using ClubMan.Shared.Model;
 using ClubMan.WebApi.Model;
+using ClubMan.WebApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -62,11 +63,15 @@ public class AppEventsController : TenantController
 {
     private readonly ClubManContext _db;
     private readonly ILogger<AppEventsController> _logger;
+    private readonly AccesoService _acceso;
+    private readonly RegistroAccesoService _registro;
 
-    public AppEventsController(ClubManContext db, ILogger<AppEventsController> logger, IHttpContextAccessor httpContextAccessor) : base(httpContextAccessor)
+    public AppEventsController(ClubManContext db, ILogger<AppEventsController> logger, IHttpContextAccessor httpContextAccessor, AccesoService acceso, RegistroAccesoService registro) : base(httpContextAccessor)
     {
         _db = db;
         _logger = logger;
+        _acceso = acceso;
+        _registro = registro;
     }
     
     #region Invitados
@@ -86,28 +91,16 @@ public class AppEventsController : TenantController
             return BadRequest(ModelState);
         }
         //
-        var carnet = await _db.Carnets.FindAsync(solicitudInvitado.CarnetId);
-        if (carnet == null)
-        {
-            return NotFound();
-        }
-
-        if (carnet.Estatus != EstatusCarnet.Activo)
-        {
-            return Unauthorized();
-        }
+        var (carnet, rechazo) = await _acceso.ValidaCarnetAsync(solicitudInvitado.CarnetId);
+        if (rechazo != null)
+            return StatusCode(rechazo.StatusCode, new AccessErrorDto(rechazo.Code, rechazo.Message, HttpContext.TraceIdentifier));
         var socio = await _db.Socios.FindAsync(carnet.SocioId);
-        if (socio == null)
-        {
-            return NotFound();
-        }
+        var identidad = IdentidadAcceso.Normalizar(solicitudInvitado.NumeroIdentidad);
+        if (string.IsNullOrEmpty(identidad)) return BadRequest("El invitado requiere documento de identidad.");
+        if (await _registro.EntradasInvitadoAsync(identidad, solicitudInvitado.FechaHora.Year, solicitudInvitado.FechaHora.Month)
+            >= RegistroAccesoService.LimiteMensualInvitado)
+            return BadRequest("Límite de dos entradas mensuales para este invitado alcanzado.");
 
-        if (socio.EstatusMembresia == EstatusMembresia.Bloqueada ||
-            socio.EstatusMembresia == EstatusMembresia.Cancelada)
-        {
-            return Unauthorized();
-        }
-        //
         var policy = await _db.Politicas.FirstOrDefaultAsync();
         if (policy != null)
         {
@@ -126,19 +119,6 @@ public class AppEventsController : TenantController
                 }
             }
             
-            // Visitas inivitado
-            if(policy.VisitasAlMesInvitados > 0) 
-            {
-                var visitasInvitado = await _db.VisitasInvitado.FirstOrDefaultAsync(x =>
-                    x.NumeroIdentidad == solicitudInvitado.NumeroIdentidad && x.Ano == solicitudInvitado.FechaHora.Year &&
-                    x.Mes == solicitudInvitado.FechaHora.Month);
-                
-                if (visitasInvitado != null && visitasInvitado.Cantidad >= policy.VisitasAlMesInvitados)
-                {
-                    return BadRequest("Límite de visitas para este invitado alcanzado");
-                }
-            }
-            
         }
         //
         var invitacion = new InvitacionDeSocio()
@@ -146,7 +126,7 @@ public class AppEventsController : TenantController
             Id = Guid.NewGuid(),
             SolicitudId = solicitudInvitado.SolicitudId,
             SocioId = socio.Id,
-            FechaHora = DateTime.Now,
+            FechaHora = CalendarioClub.Ahora,
             NumeroIdentidad = solicitudInvitado.NumeroIdentidad,
             Estatus = EstatusInvitacion.Sometida,
             Email = solicitudInvitado.Email,

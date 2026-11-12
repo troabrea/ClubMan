@@ -6,6 +6,8 @@ public record FacturaDto()
     public long SocioId { get; set; }
     public string NumeroFactura { get; set; }
     public DateTime FechaFactura { get; set; }
+    public DateTime FechaGeneracion => FechaFactura;
+    public DateTime FechaVencimiento => FechaFactura;
     public string Concepto { get; set; }
     public decimal Total { get; set; }
     public decimal Pagado { get; set; }

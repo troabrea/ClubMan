@@ -11,9 +11,15 @@ builder.Services.AddDbContext<ClubManContext>(options => options.UseSqlServer(bu
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IErpService, ErpService>();
 builder.Services.AddScoped<ICarnetService, CarnetService>();
+builder.Services.AddScoped<AccesoService>();
+builder.Services.AddScoped<RegistroAccesoService>();
+builder.Services.Configure<PresenciaOptions>(builder.Configuration.GetSection("Presencia"));
+builder.Services.AddScoped<PresenciaService>();
+builder.Services.AddNotificacionesEvento(builder.Configuration);
 // builder.Services.AddControllers();
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpClient();
+builder.Services.AddGpCollections(builder.Configuration);
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddHangfire(config => config.UseMemoryStorage());
@@ -21,6 +27,8 @@ builder.Services.AddHangfireServer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+app.RegisterNotificacionesEventoJob();
+app.RegisterGpCollectionsJob();
 
 // Configure the HTTP request pipeline.
 // if (app.Environment.IsDevelopment())

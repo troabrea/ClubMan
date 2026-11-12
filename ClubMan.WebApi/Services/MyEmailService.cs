@@ -1,50 +1,23 @@
 using System.Net;
 using System.Net.Mail;
-using System.Net.Mime;
 using ClubMan.WebApi.Services;
+using Microsoft.Extensions.Options;
 
 public class MyEmailService : IMyEmailService
 {
+    public MyEmailService(IOptions<EmailSettings> options) => EmailSettings = options.Value;
+    public EmailSettings EmailSettings { get; }
 
-    private EmailSettings _emailSettings;
-    
-    public MyEmailService(IConfiguration configuration)
+    public async Task SendEmailAsync(string subject, string body, string recipient = null, CancellationToken cancellationToken = default)
     {
-        _emailSettings = new EmailSettings();
-        configuration.GetSection("EmailSettings").Bind(_emailSettings);
-    }
-    
-    public EmailSettings EmailSettings => _emailSettings;
-    
-    public async Task SendEmailAsync(string subject, string body, string recipient = null)
-    {
-        var smtpClient = new SmtpClient(_emailSettings.Host, _emailSettings.Port)
-        {
-            EnableSsl = true
-        };
-        
-        if(!String.IsNullOrEmpty(_emailSettings.User))
-        {
-            smtpClient.Credentials = new NetworkCredential(_emailSettings.User, _emailSettings.Password);
-        };
-
-        var recipients = String.IsNullOrEmpty(recipient)
-            ? _emailSettings.Recipient.Split(";", StringSplitOptions.RemoveEmptyEntries)
-            : recipient.Split(";", StringSplitOptions.RemoveEmptyEntries);
-        
-        var firstRecipient = recipients.First();
-        var ccRecipients = recipients.Length > 1 ? recipients.Skip(1).ToArray() : new string[]{};
-        
-        var message = new MailMessage(_emailSettings.From, firstRecipient, subject, body);
-
-        if (ccRecipients.Any())
-        {
-            foreach (var ccRecipient in ccRecipients)
-            {
-                message.CC.Add(ccRecipient);    
-            }
-        }
-        
-        await smtpClient.SendMailAsync(message);
+        var recipients = (string.IsNullOrEmpty(recipient) ? EmailSettings.Recipient : recipient)?.Split(';',
+            StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) ?? Array.Empty<string>();
+        if (recipients.Length == 0) throw new InvalidOperationException("No hay destinatario configurado.");
+        using var client = new SmtpClient(EmailSettings.Host, EmailSettings.Port) { EnableSsl = true };
+        if (!string.IsNullOrEmpty(EmailSettings.User))
+            client.Credentials = new NetworkCredential(EmailSettings.User, EmailSettings.Password);
+        using var message = new MailMessage(EmailSettings.From, recipients[0], subject, body);
+        foreach (var cc in recipients.Skip(1)) message.CC.Add(cc);
+        await client.SendMailAsync(message).WaitAsync(TimeSpan.FromSeconds(60), cancellationToken);
     }
 }

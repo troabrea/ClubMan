@@ -42,10 +42,30 @@ public class EventoController : TenantController
     [HttpPost(Name = "AddEvento")]
     public async Task<IActionResult> Post([FromBody] EventoDeSocio evento)
     {
-        var result = await _http.PostAsJsonAsync("api/Evento", evento);
-        result.EnsureSuccessStatusCode();
-        //
-        return Ok();
+        try
+        {
+            using var result = await _http.PostAsJsonAsync("api/Evento", evento, HttpContext.RequestAborted);
+            if (result.IsSuccessStatusCode) return Ok();
+            if ((int)result.StatusCode >= 400 && (int)result.StatusCode < 500)
+                return new ContentResult { StatusCode = (int)result.StatusCode,
+                    ContentType = result.Content.Headers.ContentType?.ToString(),
+                    Content = await result.Content.ReadAsStringAsync(HttpContext.RequestAborted) };
+            return ErrorServicio(502, "UPSTREAM_ERROR", "El servicio de solicitudes no pudo completar la operación.");
+        }
+        catch (OperationCanceledException) when (!HttpContext.RequestAborted.IsCancellationRequested)
+        {
+            return ErrorServicio(504, "UPSTREAM_TIMEOUT", "El servicio de solicitudes no respondió a tiempo.");
+        }
+        catch (HttpRequestException)
+        {
+            return ErrorServicio(502, "UPSTREAM_UNAVAILABLE", "El servicio de solicitudes no está disponible.");
+        }
     }
     
+    private ObjectResult ErrorServicio(int status, string code, string message)
+    {
+        _logger.LogWarning("Fallo de solicitud {Code}; referencia {TraceId}", code, HttpContext.TraceIdentifier);
+        return StatusCode(status, new { code, message, traceId = HttpContext.TraceIdentifier });
+    }
+
 }
