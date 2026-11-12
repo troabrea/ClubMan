@@ -40,9 +40,6 @@ public sealed partial class AccessTests
         "adicional" => controller.PostVisitaAdicionalSocio(new VisitaAdicionalSocioRegistradaEvent(), portero),
         "invitacion" => controller.PostVisitaInvitadoSocio(Guid.Empty, portero),
         "manual" => controller.PostVisitaManual(new VisitaManual()),
-        "salida" => controller.PostSalida(Guid.Empty, portero),
-        "presencia" => controller.GetPresencia(1),
-        "corregir-presencia" => controller.PostPresenciaDesconocida(Guid.Empty, portero, new CorregirPresenciaDto("Verificar")),
         _ => throw new ArgumentException(nameof(route))
     };
 
@@ -52,9 +49,6 @@ public sealed partial class AccessTests
     [InlineData("invitacion")]
     [InlineData("manual")]
     [InlineData("crear-invitacion")]
-    [InlineData("salida")]
-    [InlineData("presencia")]
-    [InlineData("corregir-presencia")]
     public async Task Every_proxy_route_preserves_status_content_type_and_body(string route)
     {
         const string body = "{\"code\":\"CARD_BLOCKED\",\"message\":\"Bloqueado\",\"traceId\":\"web-trace\"}";

@@ -48,56 +48,6 @@ public sealed class SqlServerAccessTests : IAsyncLifetime
     }
 
     [SqlServerFact]
-    public async Task SqlServer_exit_does_not_invalidate_daily_host_entry()
-    {
-        using var db = Database();
-        var now = DateTime.UtcNow;
-        var entered = await new RegistroAccesoService(db, new AccesoService(db), () => now).CarnetAsync("test-card", _porter, "entry");
-        var invitation = new InvitacionDeSocio { SocioId = 1, NumeroCarnet = "test-card", NumeroIdentidad = "guest-test" };
-        db.Add(invitation); await db.SaveChangesAsync();
-        using var exitDb = Database(); using var guestDb = Database();
-        var results = await Task.WhenAll(
-            new RegistroAccesoService(exitDb, new AccesoService(exitDb), () => now.AddSeconds(1)).SalidaAsync(entered.RegistroId.Value, _porter, "exit"),
-            new RegistroAccesoService(guestDb, new AccesoService(guestDb), () => now.AddSeconds(2)).InvitadoAsync(invitation.Id, _porter, "guest"));
-        Assert.Null(results[0].Rechazo);
-        Assert.Null(results[1].Rechazo);
-        Assert.Equal(ClubMan.Shared.Dto.EstadoPresencia.Dentro,
-            (await new PresenciaService(db).ConsultarAsync(1, now.AddSeconds(3))).Estado);
-        Assert.Equal(1,
-            await db.RegistrosAcceso.CountAsync(x => x.TipoPersona == TipoPersonaAcceso.Invitado));
-    }
-
-    [SqlServerFact]
-    public async Task SqlServer_presence_migration_preserves_old_entries_and_is_repeatable()
-    {
-        using var db = Database();
-        await db.Database.OpenConnectionAsync();
-        await db.Database.ExecuteSqlRawAsync("DROP TABLE [RegistroAcceso]");
-        await db.Database.ExecuteSqlRawAsync("CREATE TABLE [__EFMigrationsHistory] ([MigrationId] nvarchar(150) NOT NULL PRIMARY KEY, [ProductVersion] nvarchar(32) NOT NULL)");
-        await db.Database.ExecuteSqlRawAsync("INSERT INTO [__EFMigrationsHistory] VALUES (N'20261103132313_NotificacionesEventoPersistidas', N'6.0.12')");
-        var migrator = db.GetService<IMigrator>();
-        var original = migrator.GenerateScript("20230616105652_TablaDeCortesias", "20261103122806_RegistroIndividualAccesos",
-            MigrationsSqlGenerationOptions.Idempotent);
-        var upgrade = migrator.GenerateScript("20261103132313_NotificacionesEventoPersistidas", "20261103160000_SalidasYPresencia",
-            MigrationsSqlGenerationOptions.Idempotent);
-        async Task Apply(string script)
-        {
-            foreach (var batch in Regex.Split(script, @"^\s*GO\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase)
-                .Where(x => !string.IsNullOrWhiteSpace(x))) await db.Database.ExecuteSqlRawAsync(batch);
-        }
-        await Apply(original);
-        var id = Guid.NewGuid();
-        await db.Database.ExecuteSqlInterpolatedAsync($@"INSERT INTO [RegistroAcceso]
-            ([Id],[FechaHoraUtc],[Periodo],[SocioId],[TipoPersona],[PorteroId],[HuellaOperacion])
-            VALUES ({id},{DateTime.UtcNow},{"2026_11"},{1L},{0},{_porter},{"old-test-entry"})");
-        await Apply(upgrade); await Apply(upgrade);
-        var entry = await db.RegistrosAcceso.SingleAsync();
-        Assert.Equal(id, entry.Id);
-        Assert.Equal(MovimientoAcceso.Entrada, entry.Movimiento);
-        Assert.Null(entry.EntradaId);
-    }
-
-    [SqlServerFact]
     public async Task SqlServer_live_balances_block_and_payment_restores_access()
     {
         using var db = Database();

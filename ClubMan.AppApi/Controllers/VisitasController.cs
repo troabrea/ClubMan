@@ -40,25 +40,11 @@ public class VisitasController : TenantController
         return await ReenviarAcceso(ct => EnviarJson<object>($"api/Visitas/socio/invitacion/{invitacionId}/{porteroId}", null, ct));
     }
 
-    [HttpPost("salida/{entradaId:Guid}/{porteroId:Guid}")]
-    public Task<IActionResult> PostSalida(Guid entradaId, Guid porteroId) => ReenviarAcceso(
-        ct => EnviarJson<object>($"api/Visitas/salida/{entradaId}/{porteroId}", null, ct));
-
-    [HttpPost("presencia/desconocida/{entradaId:Guid}/{porteroId:Guid}")]
-    public Task<IActionResult> PostPresenciaDesconocida(Guid entradaId, Guid porteroId, CorregirPresenciaDto solicitud) => ReenviarAcceso(
-        ct => EnviarJson($"api/Visitas/presencia/desconocida/{entradaId}/{porteroId}", solicitud, ct));
-
-    [HttpGet("presencia/socio/{socioId:long}")]
-    public Task<IActionResult> GetPresencia(long socioId) => ReenviarAcceso(
-        ct => _http.GetAsync($"api/Visitas/presencia/socio/{socioId}", ct));
-
-    
     [HttpGet("socio/{socioId:long}", Name = "GetVisitasSocioActual")]
-    public  async Task<VisitasSocio> GetVisitasSocioActual(long socioId)
+    public async Task<VisitasSocio> GetVisitasSocioActual(long socioId)
     {
         return await _http.GetFromJsonAsync<VisitasSocio>($"api/Visitas/socio/{socioId}");
     }
-
 
     [HttpPost("manual")]
     [Produces(typeof(VisitaManual))]

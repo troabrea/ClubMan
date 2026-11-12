@@ -2,6 +2,7 @@
 @using System.Text
 @using Microsoft.JSInterop
 @inject IApiService ApiService
+@inject ILogger<ResumenVisitas> Logger
 
 @if (_visitas == null)
 {
@@ -9,6 +10,10 @@
 }
 else
 {
+    @if (!string.IsNullOrEmpty(_exportMessage))
+    {
+        <p role="alert">@_exportMessage</p>
+    }
     <Table FullWidth="false" Bordered="true" Narrow="true">
         <TableHeader>
             <TableRow>
@@ -25,7 +30,7 @@ else
             {
                 <TableRow>
                     <TableRowCell TextAlignment="TextAlignment.Center" TextWeight="TextWeight.Bold">
-                        <Button
+                        <Button Disabled="@_exporting"
                             Clicked="async () => await ExportVisitDetails(visita.Ano, visita.Mes)">@($"{visita.Ano}-{visita.Mes}")</Button>
                     </TableRowCell>
                     <TableRowCell TextAlignment="TextAlignment.Center"
@@ -39,6 +44,7 @@ else
             }
         </TableBody>
     </Table>
+    <p class="text-muted">La descarga contiene las entradas con detalle disponible. Los totales mensuales pueden incluir registros anteriores sin ese detalle.</p>
 }
 
 @code {
@@ -46,6 +52,8 @@ else
     [Inject] public IJSRuntime JSRuntime { get; set; }
 
     List<Visitas> _visitas;
+    private bool _exporting;
+    private string _exportMessage;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -57,93 +65,29 @@ else
 
     private async Task ExportVisitDetails(int visitaAno, int visitaMes)
     {
-        if (AppState != null && !String.IsNullOrEmpty(AppState.ClubKey))
+        if (_exporting || AppState == null || string.IsNullOrEmpty(AppState.ClubKey)) return;
+        _exporting = true;
+        _exportMessage = null;
+        try
         {
-            var socios = await ApiService.GetSocios(AppState.ClubKey);
-            
-            var data = await ApiService.GetVisitasReport(AppState.ClubKey, visitaAno, visitaMes);
-
-            var result = new List<VisitaRecord>();
-            
-            if (data.VisitasSocios.Count > 0)
+            var entradas = await ApiService.GetDetalleAccesos(AppState.ClubKey, visitaAno, visitaMes);
+            if (entradas.Count == 0)
             {
-                foreach (var visita in data.VisitasSocios)
-                {
-                    var socio = socios.First(x => x.Id == visita.SocioId);
-                    result.Add(new VisitaRecord()
-                    {
-                        Ano = visitaAno,
-                        Mes = visitaMes,
-                        Tipo = "Socio",
-                        Identidad = socio.NumeroCarnet,
-                        Nombre = socio.Nombre,
-                        Cantidad = visita.CantidadPrincipal
-                    });
-                }
+                _exportMessage = "No hay entradas detalladas para el período seleccionado.";
+                return;
             }
-            
-            if(data.VisitasInvitados.Count > 0)
-            {
-                result.AddRange( data.VisitasInvitados.Select((x => new VisitaRecord()
-                {
-                    Ano = visitaAno,
-                    Mes = visitaMes,
-                    Tipo = "Invitado",
-                    Identidad = x.NumeroIdentidad,
-                    Nombre = x.NumeroIdentidad,
-                    Cantidad = x.Cantidad
-                })) );
-            }
-            if(data.VisitasManuales.Count > 0)
-            {
-                result.AddRange( data.VisitasManuales.Select((x => new VisitaRecord()
-                {
-                    Ano = visitaAno,
-                    Mes = visitaMes,
-                    Tipo = "Manual",
-                    Identidad = x.NumeroIdentidad,
-                    Nombre = x.Nombre,
-                    Cantidad = 1
-                })) );
-            }
-            // Build CSV and trigger download
-            if (result.Count > 0)
-            {
-                var csv = BuildCsv(result);
-                var bytes = Encoding.UTF8.GetBytes(csv);
-                var base64 = Convert.ToBase64String(bytes);
-                var fileName = $"Visitas_{visitaAno}-{visitaMes:00}.csv";
-                await JSRuntime.InvokeVoidAsync("saveAsFile", fileName, base64);
-            }
+            var csv = EntradasCsv.Generar(entradas);
+            var base64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(csv));
+            await JSRuntime.InvokeVoidAsync("saveAsFile", $"Entradas_{visitaAno}-{visitaMes:00}.csv", base64);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "No se pudo descargar el detalle de entradas de {Ano}/{Mes}", visitaAno, visitaMes);
+            _exportMessage = "No se pudo descargar el reporte completo. Reintente la descarga.";
+        }
+        finally
+        {
+            _exporting = false;
         }
     }
-
-    private static string BuildCsv(IEnumerable<VisitaRecord> records)
-    {
-        // Header with property names as titles
-        var sb = new StringBuilder();
-        sb.AppendLine("Ano,Mes,Cantidad,Tipo,Identidad,Nombre");
-
-        foreach (var r in records)
-        {
-            // Ensure proper CSV escaping for string fields
-            sb.Append(r.Ano).Append(',');
-            sb.Append(r.Mes).Append(',');
-            sb.Append(r.Cantidad).Append(',');
-            sb.Append(EscapeCsv(r.Tipo)).Append(',');
-            sb.Append(EscapeCsv(r.Identidad)).Append(',');
-            sb.Append(EscapeCsv(r.Nombre)).AppendLine();
-        }
-
-        return sb.ToString();
-    }
-
-    private static string EscapeCsv(string? value)
-    {
-        if (value == null) return string.Empty;
-        var needsQuotes = value.Contains('"') || value.Contains(',') || value.Contains('\n') || value.Contains('\r');
-        var escaped = value.Replace("\"", "\"\"");
-        return needsQuotes ? $"\"{escaped}\"" : escaped;
-    }
-
 }

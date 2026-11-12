@@ -38,21 +38,6 @@ public class VisitasController : TenantController
     public Task<IActionResult> PostVisitaInvitadoSocio(Guid invitacionId, Guid porteroId) => Responder(
         _registro.InvitadoAsync(invitacionId, porteroId, ClaveOperacion, HttpContext.RequestAborted));
 
-    [HttpPost("salida/{entradaId:Guid}/{porteroId:Guid}")]
-    public Task<IActionResult> PostSalida(Guid entradaId, Guid porteroId) => Responder(
-        _registro.SalidaAsync(entradaId, porteroId, ClaveOperacion, ct: HttpContext.RequestAborted));
-
-    [HttpPost("presencia/desconocida/{entradaId:Guid}/{porteroId:Guid}")]
-    public Task<IActionResult> PostPresenciaDesconocida(Guid entradaId, Guid porteroId, CorregirPresenciaDto solicitud) => Responder(
-        _registro.SalidaAsync(entradaId, porteroId, ClaveOperacion, solicitud?.Motivo, true, HttpContext.RequestAborted));
-
-    [HttpGet("presencia/socio/{socioId:long}")]
-    public async Task<IActionResult> GetPresencia(long socioId, [FromServices] PresenciaService presencia)
-    {
-        if (!await _db.Socios.AnyAsync(x => x.Id == socioId, HttpContext.RequestAborted)) return NotFound();
-        return Ok(await presencia.ConsultarAsync(socioId, DateTime.UtcNow, HttpContext.RequestAborted));
-    }
-
     [HttpGet(Name = "GetResumenVisitas")]
     public async Task<IReadOnlyList<Visitas>> GetVisitas()
     {
@@ -120,7 +105,7 @@ public class VisitasController : TenantController
         if (ano < 1 || ano > 9998 || mes < 1 || mes > 12 || pagina < 1 || pagina > 1000000 || tamano < 1 || tamano > 200)
             return BadRequest("Período o paginación inválidos.");
         var periodo = $"{ano:D4}_{mes:D2}";
-        var query = _db.RegistrosAcceso.AsNoTracking().Where(x => x.Periodo == periodo && x.Movimiento == MovimientoAcceso.Entrada);
+        var query = _db.RegistrosAcceso.AsNoTracking().Where(x => x.Periodo == periodo);
         if (socioId.HasValue) query = query.Where(x => x.SocioId == socioId.Value);
         var total = await query.CountAsync(HttpContext.RequestAborted);
         var items = await query.OrderByDescending(x => x.FechaHoraUtc).ThenBy(x => x.Id)

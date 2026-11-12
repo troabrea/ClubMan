@@ -9,20 +9,6 @@ namespace ClubMan.Access.Tests;
 public class AccessMigrationTests
 {
     [Fact]
-    public void Presence_upgrade_preserves_existing_entries_and_only_extends_access_ledger()
-    {
-        using var db = new ClubManContext(new DbContextOptionsBuilder<ClubManContext>()
-            .UseSqlServer("Server=localhost;Database=ClubManDesign;Integrated Security=true;TrustServerCertificate=true").Options);
-        var script = db.GetService<IMigrator>().GenerateScript("20261103132313_NotificacionesEventoPersistidas", "20261103160000_SalidasYPresencia");
-        Assert.Contains("ALTER TABLE [RegistroAcceso] ADD [Movimiento] int NOT NULL DEFAULT 0", script);
-        Assert.Contains("WHERE [EntradaId] IS NOT NULL AND [Movimiento] = 1", script);
-        Assert.DoesNotContain("DROP TABLE", script);
-        Assert.DoesNotContain("DELETE FROM", script);
-        Assert.DoesNotContain("CREATE TABLE", script);
-        Assert.DoesNotContain("ALTER TABLE [Socio]", script);
-        Assert.DoesNotContain("ALTER TABLE [UsuariosApp]", script);
-    }
-    [Fact]
     public void SqlServer_upgrade_only_creates_the_access_ledger()
     {
         using var db = new ClubManContext(new DbContextOptionsBuilder<ClubManContext>()

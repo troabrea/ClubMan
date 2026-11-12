@@ -1777,10 +1777,6 @@ namespace ClubMan.WebApi.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid?>("EntradaId").HasColumnType("uniqueidentifier");
-                    b.Property<int>("Movimiento").HasColumnType("int");
-                    b.Property<string>("Motivo").HasMaxLength(500).HasColumnType("nvarchar(500)");
-
                     b.Property<string>("CarnetId")
                         .HasColumnType("nvarchar(max)");
 
@@ -1831,8 +1827,6 @@ namespace ClubMan.WebApi.Migrations
                         .IsUnique()
                         .HasFilter("[ClaveOperacion] IS NOT NULL");
 
-                    b.HasIndex("EntradaId").IsUnique()
-                        .HasFilter("[EntradaId] IS NOT NULL AND [Movimiento] = 1");
                     b.HasIndex("FechaHoraUtc", "Id");
 
                     b.HasIndex("SocioId", "FechaHoraUtc");
@@ -1842,8 +1836,6 @@ namespace ClubMan.WebApi.Migrations
 
             modelBuilder.Entity("ClubMan.Shared.Model.RegistroAcceso", b =>
                 {
-                    b.HasOne("ClubMan.Shared.Model.RegistroAcceso", null)
-                        .WithMany().HasForeignKey("EntradaId").OnDelete(DeleteBehavior.Restrict);
                     b.HasOne("ClubMan.Shared.Model.Socio", null)
                         .WithMany()
                         .HasForeignKey("SocioId")

@@ -18,14 +18,14 @@ public class RegistroAccesoService
     private readonly ClubManContext _db;
     private readonly AccesoService _acceso;
     private readonly Func<DateTime> _utcNow;
-    private readonly PresenciaService _presencia;
+    private readonly EntradaAnfitrionService _entradaAnfitrion;
 
     public RegistroAccesoService(ClubManContext db, AccesoService acceso, Func<DateTime> utcNow = null)
     {
         _db = db;
         _acceso = acceso;
         _utcNow = utcNow ?? (() => DateTime.UtcNow);
-        _presencia = new PresenciaService(db);
+        _entradaAnfitrion = new EntradaAnfitrionService(db);
     }
 
     public Task<ResultadoRegistroAcceso> CarnetAsync(string carnetId, Guid porteroId, string clave,
@@ -80,9 +80,8 @@ public class RegistroAccesoService
         if (rechazoCarnet != null) return new(rechazoCarnet);
         if (carnet.SocioId != invitacion.SocioId)
             return new(new(403, "INVITATION_HOST_MISMATCH", "La invitación no corresponde al carnet del anfitrión."));
-        var presencia = await _presencia.ConsultarAsync(invitacion.SocioId, registro.FechaHoraUtc, ct);
-        if (presencia.Estado != EstadoPresencia.Dentro)
-            return new(new(403, presencia.Codigo, "El socio anfitrión debe registrar una entrada previa en el día de hoy."));
+        if (!await _entradaAnfitrion.TieneEntradaPreviaAsync(invitacion.SocioId, registro.FechaHoraUtc, ct))
+            return new(new(403, "HOST_ENTRY_REQUIRED", "El socio anfitrión debe registrar una entrada previa en el día de hoy."));
         var identidad = IdentidadAcceso.Normalizar(invitacion.NumeroIdentidad);
         if (string.IsNullOrEmpty(identidad))
             return new(new(400, "GUEST_IDENTITY_REQUIRED", "El invitado requiere un documento de identidad para controlar sus entradas."));
@@ -135,38 +134,6 @@ public class RegistroAccesoService
         var visitas = await _db.VisitasInvitado.AsNoTracking().Where(x => x.Ano == ano && x.Mes == mes)
             .Select(x => new { x.NumeroIdentidad, x.Cantidad }).ToListAsync(ct);
         return visitas.Where(x => IdentidadAcceso.Normalizar(x.NumeroIdentidad) == identidad).Sum(x => x.Cantidad);
-    }
-
-    public Task<ResultadoRegistroAcceso> SalidaAsync(Guid entradaId, Guid porteroId, string clave,
-        string motivo = null, bool desconocida = false, CancellationToken ct = default)
-    {
-        if (string.IsNullOrWhiteSpace(clave))
-            return Task.FromResult(new ResultadoRegistroAcceso(new(400, "OPERATION_KEY_REQUIRED", "La salida o corrección requiere clave de operación.")));
-        if (desconocida && (string.IsNullOrWhiteSpace(motivo) || motivo.Trim().Length > 500))
-            return Task.FromResult(new ResultadoRegistroAcceso(new(400, "PRESENCE_REASON_REQUIRED", "Indique un motivo de hasta 500 caracteres.")));
-        return EjecutarAsync(JsonSerializer.Serialize(new { Tipo = desconocida ? "presencia-desconocida" : "salida", EntradaId = entradaId,
-            Motivo = desconocida ? motivo.Trim() : null }), porteroId, clave, async registro =>
-        {
-            var entrada = await _db.RegistrosAcceso.AsNoTracking().SingleOrDefaultAsync(x => x.Id == entradaId, ct);
-            if (entrada == null || entrada.Movimiento != MovimientoAcceso.Entrada)
-                return new(new(404, "ENTRY_NOT_FOUND", "Entrada no encontrada."));
-            if (registro.FechaHoraUtc < entrada.FechaHoraUtc)
-                return new(new(503, "ACCESS_CLOCK_ERROR", "La hora del servidor es anterior a la entrada; revise la operación."));
-            if (await _db.RegistrosAcceso.AnyAsync(x => x.EntradaId == entradaId &&
-                    (x.Movimiento == MovimientoAcceso.Salida || desconocida), ct))
-                return new(new(409, "ENTRY_ALREADY_CLOSED", "La entrada ya tiene salida o corrección de presencia."));
-            registro.Movimiento = desconocida ? MovimientoAcceso.PresenciaDesconocida : MovimientoAcceso.Salida;
-            registro.EntradaId = entrada.Id;
-            registro.Motivo = desconocida ? motivo.Trim() : null;
-            registro.SocioId = entrada.SocioId;
-            registro.CarnetId = entrada.CarnetId;
-            registro.TipoPersona = entrada.TipoPersona;
-            registro.ReferenciaPersonaId = entrada.ReferenciaPersonaId;
-            registro.NumeroIdentidad = entrada.NumeroIdentidad;
-            registro.Nombre = entrada.Nombre;
-            registro.InvitacionId = entrada.InvitacionId;
-            return new();
-        }, ct);
     }
 
     private async Task<ResultadoRegistroAcceso> EjecutarAsync(string operacion, Guid porteroId, string clave,

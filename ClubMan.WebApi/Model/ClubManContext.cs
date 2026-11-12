@@ -115,9 +115,6 @@ public class ClubManContext : DbContext
             b.Property(x => x.Periodo).HasMaxLength(7).IsRequired();
             b.Property(x => x.ClaveOperacion).HasMaxLength(128);
             b.Property(x => x.HuellaOperacion).HasMaxLength(64).IsRequired();
-            b.Property(x => x.Motivo).HasMaxLength(500);
-            b.HasIndex(x => x.EntradaId).IsUnique().HasFilter("[EntradaId] IS NOT NULL AND [Movimiento] = 1");
-            b.HasOne<RegistroAcceso>().WithMany().HasForeignKey(x => x.EntradaId).OnDelete(DeleteBehavior.Restrict);
             b.Property(x => x.FechaHoraUtc).HasConversion(x => x, x => DateTime.SpecifyKind(x, DateTimeKind.Utc));
             b.HasIndex(x => x.ClaveOperacion).IsUnique().HasFilter("[ClaveOperacion] IS NOT NULL");
             b.HasIndex(x => new { x.FechaHoraUtc, x.Id });

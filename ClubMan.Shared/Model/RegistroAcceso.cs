@@ -1,14 +1,10 @@
 namespace ClubMan.Shared.Model;
 
 public enum TipoPersonaAcceso { Socio, Dependiente, Huesped, Adicional, Invitado, Manual }
-public enum MovimientoAcceso { Entrada, Salida, PresenciaDesconocida }
 
 public class RegistroAcceso
 {
     public Guid Id { get; set; } = Guid.NewGuid();
-    public MovimientoAcceso Movimiento { get; set; }
-    public Guid? EntradaId { get; set; }
-    public string Motivo { get; set; }
     public DateTime FechaHoraUtc { get; set; }
     public string Periodo { get; set; }
     public long? SocioId { get; set; }

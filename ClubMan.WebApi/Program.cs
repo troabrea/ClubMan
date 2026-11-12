@@ -13,7 +13,6 @@ builder.Services.AddScoped<IErpService, ErpService>();
 builder.Services.AddScoped<ICarnetService, CarnetService>();
 builder.Services.AddScoped<AccesoService>();
 builder.Services.AddScoped<RegistroAccesoService>();
-builder.Services.AddScoped<PresenciaService>();
 builder.Services.AddNotificacionesEvento(builder.Configuration);
 // builder.Services.AddControllers();
 builder.Services.AddControllersWithViews();

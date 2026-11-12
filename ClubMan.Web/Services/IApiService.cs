@@ -130,6 +130,7 @@ public interface IApiService
     
     Task<List<Visitas>> GetResumenVisitas(string apiKey);
     Task<VisitaReportDto> GetVisitasReport(string apiKey, int year, int month);
+    Task<List<RegistroAccesoDto>> GetDetalleAccesos(string apiKey, int year, int month);
     Task<List<Visitas>> GetVisitas(string apiKey, DateTime from, DateTime to);
     Task<VisitasSocio> GetVisitasDeSocio(string apiKey, long socioId);
 

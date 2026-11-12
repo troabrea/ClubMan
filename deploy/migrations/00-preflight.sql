@@ -53,11 +53,5 @@ IF EXISTS (SELECT 1 FROM dbo.__EFMigrationsHistory WHERE MigrationId = N'2026110
     AND OBJECT_ID(N'dbo.NotificacionEvento', N'U') IS NULL
     THROW 51000, N'El historial declara NotificacionEvento pero falta su tabla.', 1;
 
-IF EXISTS (SELECT 1 FROM dbo.__EFMigrationsHistory WHERE MigrationId = N'20261103160000_SalidasYPresencia')
-    AND (COL_LENGTH(N'dbo.RegistroAcceso', N'Movimiento') IS NULL
-        OR COL_LENGTH(N'dbo.RegistroAcceso', N'EntradaId') IS NULL
-        OR COL_LENGTH(N'dbo.RegistroAcceso', N'Motivo') IS NULL)
-    THROW 51000, N'El historial declara presencia pero faltan columnas de RegistroAcceso.', 1;
-
 SELECT DB_NAME() AS TargetDatabase, N'Preflight correcto. No se modificaron datos ni esquema.' AS Result;
 SELECT MigrationId, ProductVersion FROM dbo.__EFMigrationsHistory ORDER BY MigrationId;
