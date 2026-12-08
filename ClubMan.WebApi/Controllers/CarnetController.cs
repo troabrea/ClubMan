@@ -25,12 +25,13 @@ public class CarnetController : TenantController
     [Produces(typeof(Carnet))]
     public async Task<IActionResult> GetById(string carnetId)
     {
-        var carnet = await _db.Carnets.FirstOrDefaultAsync(x => x.CarnetId == carnetId);
+        var carnet = await _db.Carnets.AsNoTracking().FirstOrDefaultAsync(x => x.CarnetId == carnetId);
         if (carnet == null)
         {
             return NotFound();
         }
 
+        carnet.FotoUrl ??= string.Empty;
         return Ok(carnet);
     }
     
